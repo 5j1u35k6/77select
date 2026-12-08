@@ -126,3 +126,13 @@
 .sfv-part-add{justify-self:start;border:1px dashed var(--line);border-radius:999px;background:none;padding:4px 12px;font-size:12px;color:var(--rust);cursor:pointer}
 .sfv-vars.is-bundle [data-points-label]{display:none}
 .sf-live h3{margin:0 0 8px}.sf-live .sf-live-btn{display:inline-flex;align-items:center;text-decoration:none;margin:6px 0 4px}
+/* 贈品點數表：商品卡片 */
+.sfg-h{margin:18px 0 10px;font-size:15px}.sfg-h small{margin-left:8px;font-weight:400;color:var(--muted);font-size:12px}
+.sfg-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.sfg-card{display:grid;grid-template-rows:auto 1fr;border:1px solid var(--line);background:var(--card);border-radius:18px;overflow:hidden;opacity:.72;transition:opacity .15s,box-shadow .15s}
+.sfg-card .sfv-pimg{height:140px}.sfg-card .sfv-pimg img{max-height:110px}
+.sfg-card.on{opacity:1;border-color:#a65331;box-shadow:0 0 0 2px rgba(166,83,49,.18)}
+.sfg-card em.off{color:#c0392b}
+.sfg-pts{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
+.sfg-pts input{width:72px;min-height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;text-align:center}
+.sfg-card.on .sfg-pts input{border-color:#a65331;color:#a65331;font-weight:700}

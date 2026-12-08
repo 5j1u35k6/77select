@@ -115,7 +115,7 @@ function readRows(key) {
 
 /* ---------- sections ---------- */
 const COLS = {
-  gifts: [{ f: "name", label: "贈品名稱" }, { f: "size", label: "容量" }, { f: "points", label: "需要點數", type: "number" }, { f: "variant", label: "對應庫存規格（接單時扣庫存）", type: "select", options: (v) => variantOptions(v), wide: true }, { f: "img", label: "圖片網址（可留白）", wide: true }],
+  giftsCustom: [{ f: "name", label: "贈品名稱" }, { f: "size", label: "容量" }, { f: "points", label: "需要點數", type: "number" }, { f: "img", label: "圖片網址（可留白）", wide: true }],
   upsell: [{ f: "slug", label: "商品", type: "select", options: (v) => slugOptions(v) }, { f: "v", label: "規格順序（0 = 第一個）", type: "number" }, { f: "why", label: "推薦理由", wide: true }],
   pairs: [{ f: "slug", label: "搭配商品", type: "select", options: (v) => slugOptions(v) }, { f: "v", label: "規格順序（0 = 第一個）", type: "number" }, { f: "why", label: "為什麼一起用", wide: true }],
 };
@@ -166,6 +166,56 @@ function basicPanel() {
 }
 function listPanel(key, title, sub, help, open = false) {
   return `<details class="panel sf-panel" ${open ? "open" : ""}><summary><b>${title}</b><span>${sub}</span></summary><p class="sf-help">${help}</p>${rowsHtml(key, COLS[key], currentRows()[key])}</details>`;
+}
+
+/* ---------- 贈品點數表：用商品卡片設定 ---------- */
+// 每個單品規格一張卡片，填點數就是贈品（留白＝不送）；接單時扣那個規格的庫存。
+// 沒有庫存規格的贈品（例如只記名稱的小樣）放在下面的「其他贈品」。
+function variantMeta(p, v) {
+  const s = p.store || {}, def = PRODUCTS[slugOf(p)] || {};
+  const dv = (def.variants || []).find((x) => x.fv === v.id || (x.key && s.variantKeys?.[v.id] === x.key));
+  return {
+    spec: s.specs?.[v.id] || dv?.spec || [v.name, v.capacity].filter(Boolean).join("｜") || "一般規格",
+    img: absImg(dv?.img) || s.variantImages?.[v.id] || slidesOf(p)[0] || "",
+  };
+}
+function giftPanel() {
+  const rows = currentRows().gifts;
+  const byKey = new Map(rows.filter((g) => g.variant).map((g) => [g.variant, g]));
+  const custom = rows.filter((g) => !g.variant);
+  const sortKey = (p) => num(p.store?.sort ?? PRODUCTS[slugOf(p)]?.sort ?? 999);
+  const list = products
+    .filter((p) => !isBundle(p) && (p.active !== false || normalizeVariants(p).some((v) => byKey.has(`${p.id}::${v.id}`))))
+    .sort((a, b) => sortKey(a) - sortKey(b));
+  const cards = list.flatMap((p) => normalizeVariants(p).map((v) => {
+    const key = `${p.id}::${v.id}`, g = byKey.get(key), meta = variantMeta(p, v);
+    return { key, g, p, v, meta };
+  }));
+  // 已設定的贈品排前面（依點數），其他依商品順序。
+  const on = cards.filter((c) => c.g && num(c.g.points) > 0).sort((a, b) => num(a.g.points) - num(b.g.points));
+  const off = cards.filter((c) => !(c.g && num(c.g.points) > 0));
+  const card = ({ key, g, p, v, meta }) => `<div class="sfg-card ${g && num(g.points) > 0 ? "on" : ""}" data-gift-key="${esc(key)}" data-gift-id="${esc(g?.id || "")}" data-name="${esc(g?.name || nameOf(p))}" data-size="${esc(g?.size ?? meta.spec.replace("｜", " "))}" data-img="${esc(g?.img || "")}">
+      <span class="sfv-pimg">${meta.img ? `<img src="${esc(meta.img)}" alt="" loading="lazy">` : `<i>${esc(nameOf(p).slice(0, 2))}</i>`}</span>
+      <span class="sfv-pinfo"><small>${esc(meta.spec.replace("｜", " "))}</small><b>${esc(g?.name || nameOf(p))}</b>
+        <em class="${v.stock <= 0 || p.active === false ? "off" : ""}">${p.active === false ? "下架中・" : ""}庫存 ${v.stock}</em>
+        <label class="sfg-pts">需要點數<input type="number" min="0" step="1" inputmode="numeric" data-gift-points value="${g && num(g.points) > 0 ? num(g.points) : ""}" placeholder="不送" aria-label="${esc(nameOf(p) + " " + meta.spec)} 需要幾點"></label>
+      </span>
+    </div>`;
+  return `<details class="panel sf-panel" open><summary><b>贈品點數表</b><span data-gift-count>目前 ${on.length + custom.filter((g) => g.name).length} 種贈品</span></summary>
+    <p class="sf-help">在商品卡片填「需要點數」就會變成購物車可選的贈品，留白就是不送；接單時會扣那個規格的庫存。顧客每買 1 瓶正裝單品得 1 點（組合和試用瓶不計；套用折扣活動的訂單沒有點數），點數限當次訂單選完，不累積到下次。</p>
+    ${on.length ? `<h3 class="sfg-h">已設定的贈品</h3><div class="sfv-grid sfg-grid">${on.map(card).join("")}</div>` : ""}
+    <h3 class="sfg-h">其他商品規格<small>填點數就加入贈品</small></h3><div class="sfv-grid sfg-grid">${off.map(card).join("")}</div>
+    <h3 class="sfg-h">其他贈品<small>沒有庫存規格、只寫在訂單上的小樣</small></h3>
+    ${rowsHtml("giftsCustom", COLS.giftsCustom, custom)}
+  </details>`;
+}
+function readGifts() {
+  const fromCards = $$("[data-gift-key]").map((c) => ({ c, points: num($("[data-gift-points]", c).value) })).filter((x) => x.points > 0).map(({ c, points }) => {
+    const [productId = "", variantId = ""] = c.dataset.giftKey.split("::");
+    return { id: c.dataset.giftId || `g-${productId.slice(0, 8)}-${variantId.slice(0, 8)}`, name: c.dataset.name, size: c.dataset.size, points, productId, variantId, img: c.dataset.img || "" };
+  });
+  const custom = readRows("giftsCustom").filter((g) => g.name).map((g, i) => ({ id: `gc${i + 1}-${g.name.slice(0, 12)}`, name: g.name, size: g.size || "", points: Math.max(1, num(g.points)), productId: "", variantId: "", img: g.img || "" }));
+  return [...fromCards, ...custom].sort((a, b) => a.points - b.points);
 }
 
 /* ---------- 前台樣子的商品編輯 ---------- */
@@ -419,7 +469,7 @@ function render() {
       </div>
       <div data-pane="basic" ${tab === "basic" ? "" : "hidden"} class="sf-form">
         ${basicPanel()}
-        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝單品得 1 點（組合和試用瓶不計；套用折扣活動的訂單也沒有點數），點數限當次訂單選完，不累積到下次。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
+        ${giftPanel()}
         ${listPanel("upsell", "購物車預設推薦", "「順便帶一瓶？」", "購物車裡的商品沒有設定搭配時，會從這裡推薦。")}
       </div>
       <div class="sf-sticky" ${tab === "basic" ? "" : "hidden"}><button type="submit" class="primary-btn">儲存設定</button></div>
@@ -433,6 +483,12 @@ function bind() {
   const view = $(".sf-view");
   view.addEventListener("input", (e) => {
     dirty = true;
+    const gift = e.target.closest?.("[data-gift-key]");
+    if (gift) {
+      gift.classList.toggle("on", num(e.target.value) > 0);
+      const n = $$("[data-gift-key]").filter((c) => num($("[data-gift-points]", c).value) > 0).length + readRows("giftsCustom").filter((g) => g.name).length;
+      const count = $("[data-gift-count]"); if (count) count.textContent = `目前 ${n} 種贈品`;
+    }
   });
   view.addEventListener("change", (e) => {
     if (e.target.matches?.("[data-part], [data-part-qty]")) paintPartsStock(e.target.closest(".sfv-var"));
@@ -516,10 +572,7 @@ function addVariantTile(btn) {
 async function saveSettings(e) {
   e.preventDefault();
   const btn = e.submitter || $("#sf-form button[type=submit]");
-  const gifts = readRows("gifts").filter((g) => g.name).map((g, i) => {
-    const [productId = "", variantId = ""] = (g.variant || "").split("::");
-    return { id: `g${i + 1}-${(productId || g.name).slice(0, 12)}`, name: g.name, size: g.size || "", points: Math.max(1, num(g.points)), productId, variantId, img: g.img || "" };
-  });
+  const gifts = readGifts();
   const storefront = {
     motto: $("#sf-motto").value.trim(),
     lineId: $("#sf-line").value.trim() || "@517qsogs",
