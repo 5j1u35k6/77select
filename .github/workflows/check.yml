@@ -1,0 +1,20 @@
+name: 77select check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Static check (syntax, local references, no assets from 77waxing)
+        run: node tests/static-check.cjs
+      - name: Shop regression
+        run: node tests/shop-regression.cjs

@@ -1,0 +1,30 @@
+# 77select｜目前正式基準
+
+> 修改前先閱讀本檔。這裡只記錄「現在仍有效」的規則。
+
+## 架構
+
+- 77select 是獨立網站：`https://5j1u35k6.github.io/77select/`（本 repo 的 GitHub Pages）。前台 `index.html`、商店後台 `admin.html`、訂購／退換貨與隱私說明 `policies.html`。
+- 所有程式、樣式、圖片都在本 repo；不得再從 77waxing 網站（`77-waxing-site`）載入任何 JavaScript／CSS／圖片，也不用 `<base href>`。`tests/static-check.cjs` 會擋下。
+- 首頁 `index.html` 由 `tools/select-store/build.py` 產生：版面改 `tools/select-store/page.template.txt`，肌膚小測驗改 `tools/select-store/quiz.html`。
+- `assets/` 是從 77waxing 複製來的會員登入模組（Google／LINE 會員、帳號綁定），之後兩邊各自維護。
+- 仍與 77waxing 共用的後端：Firebase 專案 `waxing-86909`（Firestore 規則在 77-waxing-site `firebase/firestore.rules`，`admins` 名單、會員帳號共用）、Apps Script 訂單通知信、LINE 登入回呼頁 `https://5j1u35k6.github.io/77-waxing-site/line-auth/`（LINE Developers 註冊的網址）與 Cloudflare `line-auth-proxy`。
+- 搬家前存進資料庫的 `https://5j1u35k6.github.io/77-waxing-site/shop/...` 圖片網址：前台讀取時自動轉成本站相對路徑；後台第一次開啟時會一次性改寫資料（`storefront.migrations.siteMove`）。
+
+## 前台
+
+- 響應式：手機單欄、平板放大商品圖、桌機 1100px、≥1440px 放寬到 1280px、≥1920px 到 1440px；任何寬度不得出現橫向捲軸。
+- 首頁主視覺使用無字版 `store/img/hero-photo.webp`，圖片置中，左右空白以同一張圖的柔焦背景自動填滿；`77 SELECT, EVERYDAY／款款心動，瓶瓶用空。` 為 HTML 文字，固定在主視覺右下角。
+- 贈品點數：只有購買正貨單品才有點數（NT$1,380 = 1 點，試用瓶 0 點）；組合一律 0 點，後台也不能覆寫；套用折扣活動的訂單沒有點數。點數限當次訂單使用完畢、不累積；還有可選的贈品時不能結帳，不再由 77 代選。
+
+## 編輯
+
+- 首頁標語、主視覺文字、關於、明星商品、常見問題、客人好評與客人照片只在前台編輯（網址加 `?edit`，`store/store-edit.js`）；與商店後台共用 `77waxing-shop-admin` 登入，需在 `admins` 名單內。
+- 客人照片以上傳檔案壓縮後存在 `shopSettings/rvphoto-*`（`dataUrl`），清單存 `storefront.reviewPhotos`；從清單移除時一併刪除照片文件。
+- 商品頁名稱、分類文字、特色與介紹也可在前台編輯；價格、庫存、規格與商品圖片在商店後台「前台編輯」。
+- 後台「基本設定」儲存時只 merge 基本設定與贈品／推薦，不得覆寫前台編輯的首頁內容。
+
+## 檢查
+
+- `node tests/static-check.cjs`：語法、所有引用檔案存在、沒有從 77waxing 載入資源、台灣用語。
+- `node tests/shop-regression.cjs`：計價、點數、後台帳號切換、組合扣庫存、訂單狀態與匯出。
