@@ -7,9 +7,15 @@
 - 77select 是獨立網站：`https://5j1u35k6.github.io/77select/`（本 repo 的 GitHub Pages）。前台 `index.html`、商店後台 `admin.html`、訂購／退換貨與隱私說明 `policies.html`。
 - 所有程式、樣式、圖片都在本 repo；不得再從 77waxing 網站（`77-waxing-site`）載入任何 JavaScript／CSS／圖片，也不用 `<base href>`。`tests/static-check.cjs` 會擋下。
 - 首頁 `index.html` 由 `tools/select-store/build.py` 產生：版面改 `tools/select-store/page.template.txt`，肌膚小測驗改 `tools/select-store/quiz.html`。
-- `assets/` 是從 77waxing 複製來的會員登入模組（Google／LINE 會員、帳號綁定），之後兩邊各自維護。
-- 仍與 77waxing 共用的後端：Firebase 專案 `waxing-86909`（Firestore 規則在 77-waxing-site `firebase/firestore.rules`，`admins` 名單、會員帳號共用）、Apps Script 訂單通知信、LINE 登入回呼頁 `https://5j1u35k6.github.io/77-waxing-site/line-auth/`（LINE Developers 註冊的網址）與 Cloudflare `line-auth-proxy`。
+- `assets/` 是從 77waxing 複製來的會員登入模組（只有 LINE 登入），之後兩邊各自維護。
+- 仍與 77waxing 共用的後端：Firebase 專案 `waxing-86909`（Firestore 規則在 77-waxing-site `firebase/firestore.rules`，`admins` 名單、會員帳號共用）、Apps Script 訂單 LINE 通知、LINE 登入回呼頁 `https://5j1u35k6.github.io/77-waxing-site/line-auth/`（LINE Developers 註冊的網址）與 Cloudflare `line-auth-proxy`。
 - 搬家前存進資料庫的 `https://5j1u35k6.github.io/77-waxing-site/shop/...` 圖片網址：前台讀取時自動轉成本站相對路徑；後台第一次開啟時會一次性改寫資料（`storefront.migrations.siteMove`）。
+
+## 登入與通知（2026-12-09 起）
+
+- 只用 LINE 登入：前台會員、商店後台（`admin.js` + `admin-line-login.js`）、前台編輯（`?edit` 會請管理員先到後台用 LINE 登入）。不得再加 Email、Google、WhatsApp 登入或 Email 欄位。
+- 後台權限仍看 Firestore `admins/{uid}`；LINE 登入後若沒有權限，畫面會顯示 UID，由店主在 Firebase Console 新增。
+- 結帳與留言不再收 Email；訂單通知只走 LINE 官方帳號（Apps Script `LineNotify.gs`），網址存在 `shopSettings/public.appsScriptUrl`。
 
 ## 前台
 

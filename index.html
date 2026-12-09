@@ -133,8 +133,8 @@
     <h2 class="sec-h">怎麼買</h2>
     <ol class="how">
       <li><b>加入購物車</b>選好規格和數量，順便挑贈品</li>
-      <li><b>登入填資料</b>姓名、手機、Email、取貨門市</li>
-      <li><b>送出訂單</b>77 收到後會在 LINE／Email 回覆匯款帳號</li>
+      <li><b>登入填資料</b>用 LINE 登入，填姓名、手機、取貨門市</li>
+      <li><b>送出訂單</b>77 收到後會在 LINE 回覆匯款帳號</li>
       <li><b>匯款出貨</b>匯款後回傳帳號末五碼，77 就會出貨</li>
     </ol>
   </section>
@@ -150,7 +150,6 @@
     <form id="qa-form" class="ask-form" novalidate>
       <div class="ask-row">
         <label>姓名<input id="qa-name" autocomplete="name" maxlength="80" required></label>
-        <label>Email<input id="qa-email" type="email" autocomplete="email" maxlength="160" required></label>
       </div>
       <label>想問的問題<textarea id="qa-content" rows="4" maxlength="1500" required placeholder="例如：我是混合肌，C粉 要怎麼搭配？"></textarea></label>
       <p class="err" id="qa-err" role="alert"></p>
@@ -185,7 +184,7 @@
     <ul class="perks" id="perks">
       <li><b>店到店免運</b><span id="perk-ship">滿 NT$1,380 就免運（未滿運費 NT$60）</span></li>
       <li><b>買正裝送贈品</b>每買 1 瓶正裝得 1 點（組合、試用不計），點數限當次訂單在購物車選完</li>
-      <li><b>付款方式</b>銀行匯款，77 會在 LINE／Email 提供帳號</li>
+      <li><b>付款方式</b>銀行匯款，77 會在 LINE 提供帳號</li>
     </ul>
     <p class="line-note">有問題想先問？<a href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener">LINE 問 77</a>・<a href="#ask">留言問 77</a></p>
 
@@ -199,10 +198,10 @@
 <footer>
   <p><b>77select</b>・77waxing 的日常保養選物</p>
   <p><a href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener">LINE 官方帳號 @517qsogs</a>　<a href="https://www.instagram.com/77waxing/" target="_blank" rel="noopener">Instagram</a></p>
-  <p><a href="mailto:77waxing.mail@gmail.com">77waxing.mail@gmail.com</a>　<a href="./policies.html" target="_blank" rel="noopener">訂購、退換貨與隱私說明</a></p>
+  <p><a href="./policies.html" target="_blank" rel="noopener">訂購、退換貨與隱私說明</a></p>
   <details class="privacy"><summary>隱私權說明</summary>
-    <p>下單和留言時填寫的姓名、手機、Email 和收件資料，只會用來處理你的訂單、出貨和回覆問題，不會提供給其他人，也不會拿來做其他用途。</p>
-    <p>訂單和留言會保存在 77select 的訂單系統，登入會員後可以在「我的訂單」看到進度；想刪除資料，可以在 LINE 或 Email 請 77 協助。</p>
+    <p>下單和留言時填寫的姓名、手機和收件資料，只會用來處理你的訂單、出貨和回覆問題，不會提供給其他人，也不會拿來做其他用途。</p>
+    <p>訂單和留言會保存在 77select 的訂單系統，登入會員後可以在「我的訂單」看到進度；想刪除資料，可以在 LINE 請 77 協助。</p>
   </details>
 </footer>
 
@@ -230,7 +229,6 @@
       <form id="checkout-form" novalidate>
         <label>姓名<input id="checkout-name" autocomplete="name" maxlength="80" required></label>
         <label>手機<input id="checkout-phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required></label>
-        <label>Email（訂單通知會寄到這裡）<input id="checkout-email" type="email" autocomplete="email" maxlength="160" required></label>
         <fieldset><legend>取貨方式</legend><div id="ship-options"></div></fieldset>
         <div id="ship-fields"></div>
         <fieldset id="pay-box"><legend>付款方式</legend><div id="pay-options"></div></fieldset>
@@ -261,6 +259,6 @@
 </div>
 
 <script src="./skin-quiz.js?v=20261201-quiz5" defer></script>
-<script type="module" src="./store/store.js?v=20261208-rwd1"></script>
+<script type="module" src="./store/store.js?v=20261209-line"></script>
 </body>
 </html>

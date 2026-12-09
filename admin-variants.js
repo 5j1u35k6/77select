@@ -225,7 +225,6 @@ async function saveVariantProduct(event, db, auth) {
     if (user) {
       addDoc(collection(db, "shopAuditLogs"), {
         adminUid: user.uid,
-        adminEmail: user.email || null,
         action: editingId ? "product_update_variants" : "product_create_variants",
         targetId: productId,
         detail: `${name}｜${variants.length} variants｜${media.length} images｜TW/HK pricing + bulk discounts｜original image ratio`,

@@ -9,7 +9,7 @@
 - [x] **Firebase 專案遷移**：前台、後台統一改用 77waxing Firebase project `waxing-86909`，共用 `assets/firebase-config.js`。
 - [x] **部署目標鎖定**：新增 `.firebaserc`，預設 Firebase project 固定為 `waxing-86909`，降低誤部署到其他 project 的風險。
 - [x] **公開端 Auth 隔離**：Shop 前台使用 77waxing 已有的 `77waxing-public` named Firebase app + 匿名 Auth，不與管理後台登入 session 共用。
-- [x] **管理員權限**：Shop 後台使用 Email/Password 登入，並以 `admins/{uid}` 判斷管理員；單純知道 `/shop/admin.html` 網址不能取得後台資料。
+- [x] **管理員權限**：Shop 後台使用 LINE 登入（2026-12-09 起，原本是 Email/Password），並以 `admins/{uid}` 判斷管理員；單純知道 `/shop/admin.html` 網址不能取得後台資料。
 - [x] **Firestore Security Rules**：新增 `shopProducts`、`shopOrders`、`shopMessages`、`shopSettings`、`shopAuditLogs` 規則；顧客只能建立自己的待確認訂單、讀自己的訂單／留言，商品只有管理員可寫入，庫存與訂單狀態只有管理員可修改。
 - [x] **庫存一致性**：顧客送單時不直接扣庫存；管理員「確認訂單」時用 Firestore transaction 重新讀商品、驗證上架狀態與庫存、重算價格並原子扣庫存。取消已確認訂單時以 transaction 回補庫存。
 - [x] **訂單編號**：改為 `77W-YYYYMMDD-XXXXXX`，使用 Firestore document id 片段避免原本掃描當日訂單後自行加流水號的併發問題。
@@ -20,7 +20,7 @@
 - [x] **訂單流程**：`待確認 → 已確認 → 備貨中 → 待自取／已出貨 → 已完成`，並支援取消與物流編號。
 - [x] **訂單查詢**：顧客可在同一匿名身分下查看自己的訂單；後台可依狀態／日期篩選並匯出 CSV。
 - [x] **顧客問答**：前台可留言並查看自己的紀錄，後台可回覆；權限依 owner UID 隔離。
-- [x] **通知程式**：`apps-script/Code.gs` 已加入產品訂單 Email 分流與去重，支援新訂單、確認、備貨、自取、出貨、完成、取消通知；沿用 77waxing 店家信箱與既有 Email footer。
+- [x] **通知程式**：`apps-script/Code.gs` 已加入產品訂單通知分流與去重（2026-12-09 起改為只用 LINE 官方帳號），支援新訂單、確認、備貨、自取、出貨、完成、取消通知；沿用 77waxing 店家信箱與既有 Email footer。
 - [x] **操作紀錄**：Shop 後台的重要商品／訂單／設定／回覆操作會寫入 `shopAuditLogs`。
 - [x] **基本錯誤紀錄**：前台與後台加入全域 JS error / unhandled promise logging，重要操作在 UI 顯示失敗訊息。
 - [x] **SEO 與後台索引**：前台補 title / description / Open Graph 基本資料；後台保留 `noindex,nofollow,noarchive`。

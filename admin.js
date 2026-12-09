@@ -1,18 +1,18 @@
 import { operationErrorText } from "./assets/interface-copy.js?v=20261026-audit1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, deleteDoc, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfig } from "./assets/firebase-config.js?v=20261026-audit1";
+import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 import { allProducts, catalogCategories, catalogCategory, categoryFromCollectionKey, filterProducts, seriesSlogan } from "./series.js?v=20261124-series1";
 import { bindHomepageReviewEditor, homepageReviewMarkup, normalizeReviewImages, reviewImageDocumentId } from "./admin-home-reviews.js?v=20261125-review1";
 
 const app = initializeApp(firebaseConfig, "77waxing-shop-admin");
 const auth = getAuth(app);
 const db = getFirestore(app);
-const DEFAULT_EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
+const DEFAULT_NOTIFY_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const DEFAULT_SETTINGS = {
   storeName: "77waxing",
-  storeEmail: "77waxing.mail@gmail.com",
   heroEyebrow: "77WAXING SELECT",
   heroTitle: "把日常保養需要的，簡單整理給你。",
   heroDescription: "產品內容會由 77waxing 後台持續更新；價格、庫存與交付方式以訂單確認內容為準。",
@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
   enableTransfer: true,
   pickupNote: "工作室自取時間會在訂單確認後通知。",
   transferNote: "匯款資訊請以 77waxing 訂單確認通知為準。",
-  appsScriptEmailUrl: DEFAULT_EMAIL_URL,
+  appsScriptUrl: DEFAULT_NOTIFY_URL,
 };
 const STATUS = { pending: "待確認", confirmed: "已確認", packing: "備貨中", ready: "待自取", shipped: "已出貨", completed: "已完成", cancelled: "已取消" };
 const STOREFRONT_URL = "https://5j1u35k6.github.io/77select/";
@@ -145,18 +145,17 @@ async function audit(action, targetId = "", detail = "") {
   if (!currentUser) return;
   addDoc(collection(db, "shopAuditLogs"), {
     adminUid: currentUser.uid,
-    adminEmail: currentUser.email || null,
     action,
     targetId,
     detail: String(detail || "").slice(0, 1000),
     createdAt: serverTimestamp(),
   }).catch(console.warn);
 }
-async function dispatchShopEmail(orderId) {
+async function dispatchShopNotify(orderId) {
   try {
     if (!currentUser || !orderId) return;
     const idToken = await currentUser.getIdToken();
-    const url = String(settings.appsScriptEmailUrl || DEFAULT_EMAIL_URL).trim() || DEFAULT_EMAIL_URL;
+    const url = String(settings.appsScriptUrl || DEFAULT_NOTIFY_URL).trim() || DEFAULT_NOTIFY_URL;
     await fetch(url, {
       method: "POST",
       mode: "no-cors",
@@ -166,34 +165,34 @@ async function dispatchShopEmail(orderId) {
       body: JSON.stringify({ kind: "shop_order", orderId, idToken }),
     });
   } catch (error) {
-    console.warn("shop admin email dispatch failed", error);
+    console.warn("shop admin LINE notify dispatch failed", error);
   }
 }
 
 function loginMarkup() {
-  return `<main class="admin-login"><section class="admin-login-card"><div class="select-login-brand select-brand-lockup"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></div><h1>77select 產品訂購後台</h1><form id="login-form"><div class="field"><label>Email</label><input name="email" type="email" autocomplete="username" required></div><div class="field" style="margin-top:12px"><label>密碼</label><input name="password" type="password" autocomplete="current-password" required></div><button class="primary-btn" style="width:100%;margin-top:18px" type="submit">登入</button><div id="login-message" class="login-message"></div></form><p class="order-date">請使用商店管理員帳號登入。</p></section></main>`;
+  return `<main class="admin-login"><section class="admin-login-card"><div class="select-login-brand select-brand-lockup"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></div><h1>77select 產品訂購後台</h1><div id="login-form"><button class="primary-btn" style="width:100%;margin-top:18px" type="button" id="line-login">使用 LINE 登入</button><div id="login-message" class="login-message"></div></div><p class="order-date">請使用商店管理員的 LINE 帳號登入。</p></section></main>`;
 }
 function shellMarkup() {
   return `<div class="admin-shell"><aside class="admin-side"><a class="shop-brand select-brand-lockup" href="${STOREFRONT_URL}" target="_blank" rel="noopener" aria-label="77select 商店首頁"><img src="./77select-wordmark.svg?v=20261125-brand1#inverse" alt="77select" width="222" height="64"></a><nav class="admin-nav"><button data-view="dashboard">總覽</button><button data-view="homepage">首頁</button><button data-view="products">商品</button><button data-view="orders">訂單</button><button data-view="messages">顧客問答</button><button data-view="settings">商店設定</button></nav></aside><main class="admin-main"><div class="admin-top"><div><span class="eyebrow">PRODUCT ORDER</span><h1 id="admin-title">產品訂購後台</h1></div><div style="text-align:right"><div class="live-dot">● 即時同步</div><button id="logout" class="mini-btn" type="button">登出</button></div></div><div id="admin-message" class="admin-message" role="status"></div><section id="admin-view"></section></main></div>`;
 }
+let loginNotice = "";
+const lineCallback = consumeAdminLineCallback(auth).then((result) => {
+  if (result?.error) loginNotice = "LINE 登入未完成，請再試一次。";
+  return result;
+});
 async function renderLogin() {
   cleanupListeners();
   $("#admin-app").innerHTML = loginMarkup();
-  $("#login-form").onsubmit = async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector('button[type="submit"]');
+  $("#login-message").textContent = loginNotice;
+  $("#line-login").onclick = async (event) => {
+    const button = event.currentTarget;
     button.disabled = true;
-    $("#login-message").textContent = "登入中…";
+    $("#login-message").textContent = "正在前往 LINE 登入…";
     try {
-      const credential = await signInWithEmailAndPassword(auth, form.elements.email.value.trim(), form.elements.password.value);
-      if (!(await isAdmin(credential.user))) {
-        await signOut(auth);
-        throw new Error("NOT_ADMIN");
-      }
+      await startAdminLineLogin();
     } catch (error) {
       console.error(error);
-      $("#login-message").textContent = "登入失敗，或此帳號沒有商店管理權限。";
+      $("#login-message").textContent = "LINE 登入暫時無法使用，請稍後再試。";
       button.disabled = false;
     }
   };
@@ -587,7 +586,7 @@ function orderActions(order) {
 }
 function renderOrderTable() {
   filteredOrderCache = filteredOrders();
-  $("#orders-table").innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>訂單</th><th>顧客</th><th>內容</th><th>金額</th><th>交付</th><th>狀態</th><th>操作</th></tr></thead><tbody>${filteredOrderCache.map((o) => `<tr><td><b>${esc(o.orderNo || o.id)}</b><div class="order-date">${formatDate(o.createdAt)}</div></td><td>${esc(o.customerName || "—")}<div>${esc(o.phone || "")}</div><div>${esc(o.email || "")}</div></td><td>${(o.items || []).map((i) => `${i.isGift ? `<b>贈品${i.giftSource === "points" ? `（${Number(i.giftPoints || 0)} 點）` : ""}</b> ` : ""}${esc(i.name)}${i.capacity ? `｜${esc(i.capacity)}` : ""} × ${Number(i.quantity || 0)}${i.bundleGift ? `<div class="order-date">組合附贈：${esc(i.bundleGift)}</div>` : ""}`).join("<br>")}${o.note ? `<div class="order-date">備註：${esc(o.note)}</div>` : ""}</td><td>${money(o.total)}</td><td>${esc(({ "7-11": "7-11 店到店", family: "全家店到店", home: "宅配", pickup: "工作室自取" })[o.deliveryMethod] || o.deliveryMethod || "—")}${o.storeInfo ? `<br>${esc(o.storeInfo)}` : ""}${o.trackingNumber ? `<br>物流：${esc(o.trackingNumber)}` : ""}</td><td><span class="status ${o.status === "cancelled" ? "cancelled" : o.status === "pending" ? "pending" : ""}">${esc(STATUS[o.status] || o.status || "—")}</span></td><td>${orderActions(o)}</td></tr>`).join("") || `<tr><td colspan="7">沒有符合條件的訂單。</td></tr>`}</tbody></table></div>`;
+  $("#orders-table").innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>訂單</th><th>顧客</th><th>內容</th><th>金額</th><th>交付</th><th>狀態</th><th>操作</th></tr></thead><tbody>${filteredOrderCache.map((o) => `<tr><td><b>${esc(o.orderNo || o.id)}</b><div class="order-date">${formatDate(o.createdAt)}</div></td><td>${esc(o.customerName || "—")}<div>${esc(o.phone || "")}</div></td><td>${(o.items || []).map((i) => `${i.isGift ? `<b>贈品${i.giftSource === "points" ? `（${Number(i.giftPoints || 0)} 點）` : ""}</b> ` : ""}${esc(i.name)}${i.capacity ? `｜${esc(i.capacity)}` : ""} × ${Number(i.quantity || 0)}${i.bundleGift ? `<div class="order-date">組合附贈：${esc(i.bundleGift)}</div>` : ""}`).join("<br>")}${o.note ? `<div class="order-date">備註：${esc(o.note)}</div>` : ""}</td><td>${money(o.total)}</td><td>${esc(({ "7-11": "7-11 店到店", family: "全家店到店", home: "宅配", pickup: "工作室自取" })[o.deliveryMethod] || o.deliveryMethod || "—")}${o.storeInfo ? `<br>${esc(o.storeInfo)}` : ""}${o.trackingNumber ? `<br>物流：${esc(o.trackingNumber)}` : ""}</td><td><span class="status ${o.status === "cancelled" ? "cancelled" : o.status === "pending" ? "pending" : ""}">${esc(STATUS[o.status] || o.status || "—")}</span></td><td>${orderActions(o)}</td></tr>`).join("") || `<tr><td colspan="7">沒有符合條件的訂單。</td></tr>`}</tbody></table></div>`;
   $$("[data-order][data-action]").forEach((button) => { button.onclick = () => handleOrderAction(button.dataset.order, button.dataset.action); });
 }
 async function handleOrderAction(orderId, action) {
@@ -604,7 +603,7 @@ async function handleOrderAction(orderId, action) {
       const allowed = action === "packing" ? ["confirmed"] : action === "ready" ? ["packing"] : ["ready", "shipped"];
       await transitionOrder(orderId, status, allowed);
     }
-    await Promise.all([audit(`order_${action}`, orderId), dispatchShopEmail(orderId)]);
+    await Promise.all([audit(`order_${action}`, orderId), dispatchShopNotify(orderId)]);
     flash("訂單狀態已更新。");
   } catch (error) {
     console.error(error);
@@ -669,7 +668,7 @@ async function cancelOrder(orderId) {
 }
 function exportOrders() {
   const rows = filteredOrderCache;
-  const data = [["訂單編號", "日期", "姓名", "電話", "Email", "狀態", "交付", "門市", "金額", "品項"], ...rows.map((o) => [o.orderNo || o.id, formatDate(o.createdAt), o.customerName || "", o.phone || "", o.email || "", STATUS[o.status] || o.status || "", o.deliveryMethod || "", o.storeInfo || "", Number(o.total || 0), (o.items || []).map((i) => `${i.name}x${i.quantity}`).join(" | ")])];
+  const data = [["訂單編號", "日期", "姓名", "電話", "狀態", "交付", "門市", "金額", "品項"], ...rows.map((o) => [o.orderNo || o.id, formatDate(o.createdAt), o.customerName || "", o.phone || "", STATUS[o.status] || o.status || "", o.deliveryMethod || "", o.storeInfo || "", Number(o.total || 0), (o.items || []).map((i) => `${i.name}x${i.quantity}`).join(" | ")])];
   const csv = data.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -681,7 +680,7 @@ function exportOrders() {
 }
 
 function renderMessages() {
-  $("#admin-view").innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>時間</th><th>顧客</th><th>問題</th><th>回覆</th><th>操作</th></tr></thead><tbody>${messages.map((m) => `<tr><td>${formatDate(m.createdAt)}</td><td>${esc(m.name || "—")}<div>${esc(m.email || "")}</div></td><td>${esc(m.content || "")}</td><td>${m.reply ? esc(m.reply) : "—"}</td><td><button class="mini-btn" data-reply="${m.id}">${m.reply ? "修改回覆" : "回覆"}</button></td></tr>`).join("") || `<tr><td colspan="5">目前沒有問題。</td></tr>`}</tbody></table></div>`;
+  $("#admin-view").innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>時間</th><th>顧客</th><th>問題</th><th>回覆</th><th>操作</th></tr></thead><tbody>${messages.map((m) => `<tr><td>${formatDate(m.createdAt)}</td><td>${esc(m.name || "—")}</td><td>${esc(m.content || "")}</td><td>${m.reply ? esc(m.reply) : "—"}</td><td><button class="mini-btn" data-reply="${m.id}">${m.reply ? "修改回覆" : "回覆"}</button></td></tr>`).join("") || `<tr><td colspan="5">目前沒有問題。</td></tr>`}</tbody></table></div>`;
   $$("[data-reply]").forEach((button) => { button.onclick = async () => {
     const message = messages.find((row) => row.id === button.dataset.reply);
     if (!message) return;
@@ -902,14 +901,13 @@ async function saveHomepage(event, reviewEditor) {
 }
 
 function renderSettings() {
-  $("#admin-view").innerHTML = `<form id="settings-form" class="panel"><div class="settings-grid"><div class="field"><label>商店名稱</label><input id="s-store" value="${esc(settings.storeName)}"></div><div class="field"><label>通知 Email</label><input id="s-email" type="email" value="${esc(settings.storeEmail)}"></div><label class="check-line"><input id="s-pickup" type="checkbox" ${settings.enablePickup ? "checked" : ""}><span>工作室自取</span></label><label class="check-line"><input id="s-cash" type="checkbox" ${settings.enableCashPickup ? "checked" : ""}><span>自取付款</span></label><label class="check-line"><input id="s-711" type="checkbox" ${settings.enable711 ? "checked" : ""}><span>7-11 店到店</span></label><div class="field"><label>7-11 運費</label><input id="s-fee711" type="number" min="0" value="${Number(settings.shippingFee711 || 0)}"></div><label class="check-line"><input id="s-family" type="checkbox" ${settings.enableFamily ? "checked" : ""}><span>全家店到店</span></label><div class="field"><label>全家運費</label><input id="s-feefamily" type="number" min="0" value="${Number(settings.shippingFeeFamily || 0)}"></div><label class="check-line"><input id="s-transfer" type="checkbox" ${settings.enableTransfer ? "checked" : ""}><span>銀行轉帳</span></label><div></div><div class="field wide"><label>自取說明</label><textarea id="s-pickup-note" rows="2">${esc(settings.pickupNote)}</textarea></div><div class="field wide"><label>轉帳說明</label><textarea id="s-transfer-note" rows="2">${esc(settings.transferNote)}</textarea></div><div class="field wide"><label>寄信服務網址</label><input id="s-email-url" type="url" value="${esc(settings.appsScriptEmailUrl || DEFAULT_EMAIL_URL)}"></div></div><button class="primary-btn" style="margin-top:18px" type="submit">儲存商店設定</button></form>`;
+  $("#admin-view").innerHTML = `<form id="settings-form" class="panel"><div class="settings-grid"><div class="field"><label>商店名稱</label><input id="s-store" value="${esc(settings.storeName)}"></div><label class="check-line"><input id="s-pickup" type="checkbox" ${settings.enablePickup ? "checked" : ""}><span>工作室自取</span></label><label class="check-line"><input id="s-cash" type="checkbox" ${settings.enableCashPickup ? "checked" : ""}><span>自取付款</span></label><label class="check-line"><input id="s-711" type="checkbox" ${settings.enable711 ? "checked" : ""}><span>7-11 店到店</span></label><div class="field"><label>7-11 運費</label><input id="s-fee711" type="number" min="0" value="${Number(settings.shippingFee711 || 0)}"></div><label class="check-line"><input id="s-family" type="checkbox" ${settings.enableFamily ? "checked" : ""}><span>全家店到店</span></label><div class="field"><label>全家運費</label><input id="s-feefamily" type="number" min="0" value="${Number(settings.shippingFeeFamily || 0)}"></div><label class="check-line"><input id="s-transfer" type="checkbox" ${settings.enableTransfer ? "checked" : ""}><span>銀行轉帳</span></label><div></div><div class="field wide"><label>自取說明</label><textarea id="s-pickup-note" rows="2">${esc(settings.pickupNote)}</textarea></div><div class="field wide"><label>轉帳說明</label><textarea id="s-transfer-note" rows="2">${esc(settings.transferNote)}</textarea></div><div class="field wide"><label>LINE 通知服務網址（Apps Script）</label><input id="s-notify-url" type="url" value="${esc(settings.appsScriptUrl || DEFAULT_NOTIFY_URL)}"></div></div><button class="primary-btn" style="margin-top:18px" type="submit">儲存商店設定</button></form>`;
   $("#settings-form").onsubmit = saveSettings;
 }
 async function saveSettings(event) {
   event.preventDefault();
   const data = {
     storeName: $("#s-store").value.trim() || "77waxing",
-    storeEmail: $("#s-email").value.trim() || "77waxing.mail@gmail.com",
     enablePickup: bool("#s-pickup"),
     enableCashPickup: bool("#s-cash"),
     enable711: bool("#s-711"),
@@ -919,7 +917,7 @@ async function saveSettings(event) {
     enableTransfer: bool("#s-transfer"),
     pickupNote: $("#s-pickup-note").value.trim(),
     transferNote: $("#s-transfer-note").value.trim(),
-    appsScriptEmailUrl: $("#s-email-url").value.trim() || DEFAULT_EMAIL_URL,
+    appsScriptUrl: $("#s-notify-url").value.trim() || DEFAULT_NOTIFY_URL,
     updatedAt: serverTimestamp(),
   };
   if (!data.enablePickup && !data.enable711 && !data.enableFamily) return flash("至少啟用一種交付方式。", "error");
@@ -949,7 +947,10 @@ onAuthStateChanged(auth, async (user) => {
     mountAdmin();
   } else {
     currentUser = null;
+    if (user && !user.isAnonymous) loginNotice = `這個 LINE 帳號還沒有商店後台權限。請在 Firebase Console 的 Firestore「admins」集合新增文件 ID：${user.uid}`;
     if (user) await signOut(auth).catch(() => {});
+    await lineCallback;
+    if (version !== authVersion) return;
     renderLogin();
   }
 });
