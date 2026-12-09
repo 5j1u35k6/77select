@@ -1,18 +1,56 @@
-/* 77select 後台：沿用新版前台的配色與字體（奶茶底、深咖啡字、鏽紅重點、Noto Serif 標題）。 */
-:root{--paper:#f6efe6;--paper-2:#fffdf9;--ink:#392b23;--muted:#6f5d50;--line:#e6d9ca;--warm:#a65331;--warm-2:#ead8c3;--warm-3:#a65331;--shadow:0 10px 30px rgba(57,43,35,.08)}
+/* 77select 後台：套用 2026-12-08 新版前台的風格。
+   奶油底、深咖啡字、鏽紅重點、Noto Serif TC 標題、Noto Sans TC 內文；側欄跟前台頁首一樣是淺色底＋鏽紅 t 標誌。
+   只改外觀，不動任何後台功能。這支檔案要最後載入。 */
+:root{--paper:#f6efe6;--paper-2:#fffdf9;--ink:#392b23;--muted:#6f5d50;--line:#e6d9ca;--warm:#a65331;--warm-2:#ead8c3;--warm-3:#a65331;--chip:#f3e7da;--shadow:0 10px 30px rgba(57,43,35,.08)}
 body{background:var(--paper);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-#admin-app .admin-shell{background:var(--paper)!important}
-#admin-app .admin-side{background:#392b23!important;color:#f6efe6}
-#admin-app .admin-nav button{letter-spacing:.04em}
-#admin-app .admin-nav button.on{background:#a65331!important;color:#fff5e9!important}
-#admin-app .admin-nav button:hover:not(.on){background:rgba(246,239,230,.12)!important}
-.admin-main{background:var(--paper)}
+#admin-app .admin-shell,#admin-app>.admin-shell,.admin-main{background:var(--paper)!important}
+
+/* 側欄：前台頁首的奶油底、鏽紅 t 標誌與「77select」字標 */
+#admin-app .admin-side{background:var(--paper-2)!important;color:var(--ink);border-right:1px solid var(--line)}
+#admin-app .admin-side .shop-brand{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important}
+#admin-app .admin-side .shop-brand>img{display:none!important}
+#admin-app .admin-side .shop-brand:before{content:"";flex:none;width:30px;height:41px;background:var(--warm);-webkit-mask:url(store/img/mark.webp) center/contain no-repeat;mask:url(store/img/mark.webp) center/contain no-repeat}
+#admin-app .admin-side .shop-brand:after{content:"77select";font:600 17px/1 "Noto Serif TC",serif;letter-spacing:.12em;color:var(--ink)}
+#admin-app .admin-nav button{color:var(--muted)!important;font-weight:500!important;letter-spacing:.06em;border-radius:999px!important;padding:10px 16px!important}
+#admin-app .admin-nav button:hover:not(.on){background:var(--chip)!important;color:var(--ink)!important;transform:none}
+#admin-app .admin-nav button.on{background:var(--warm)!important;color:#fff5e9!important}
+#admin-app .admin-side-tools{border-top:1px solid var(--line)!important}
+#admin-app .admin-site-link{color:var(--muted)!important;font-weight:500!important}
+#admin-app .admin-site-link:hover{background:var(--chip)!important;color:var(--ink)!important;transform:none}
+#admin-app #logout.admin-side-logout{border:1.5px solid var(--line)!important;color:var(--ink)!important;font-weight:500!important}
+#admin-app #logout.admin-side-logout:hover{background:var(--ink)!important;border-color:var(--ink)!important;color:#fff5e9!important}
+
+/* 頁首 */
 .admin-top h1,#admin-title{font-family:"Noto Serif TC",serif!important;font-weight:600!important;letter-spacing:.06em}
-.admin-top .eyebrow{color:#a65331;border-color:#e6d9ca;background:#fffdf9}
-.panel,.metric{border-radius:24px!important;border-color:var(--line)!important;background:#fffdf9!important;box-shadow:var(--shadow)}
-.panel h2,.panel h3{font-family:"Noto Serif TC",serif;font-weight:600;letter-spacing:.04em}
-.primary-btn{background:#a65331!important;border-color:#a65331!important;color:#fff5e9!important;border-radius:999px!important}
-.secondary-btn,.mini-btn{border-radius:999px!important}
-.admin-table th{color:var(--muted)}
-input:focus,select:focus,textarea:focus{outline-color:#a65331}
+.admin-top .eyebrow{color:var(--warm);border-color:var(--line);background:var(--paper-2);letter-spacing:.16em}
 .live-dot{color:#55745b}
+
+/* 卡片：前台 .card 的奶油白、24px 圓角、柔和陰影 */
+.panel,.metric{border-radius:24px!important;border:1px solid var(--line)!important;background:var(--paper-2)!important;box-shadow:var(--shadow)}
+.panel h2,.panel h3{font-family:"Noto Serif TC",serif;font-weight:600;letter-spacing:.04em;color:var(--ink)}
+.metric small{color:var(--muted)}
+.metric b{font-family:"Noto Serif TC",serif;font-weight:600;color:var(--ink)}
+
+/* 按鈕：鏽紅實心膠囊／細框膠囊（同前台 LINE 按鈕與會員鈕） */
+.primary-btn{background:var(--warm)!important;border-color:var(--warm)!important;color:#fff5e9!important;border-radius:999px!important;box-shadow:none!important}
+.primary-btn:hover{background:#8a4428!important}
+.secondary-btn{background:var(--chip)!important;color:var(--warm)!important;border-radius:999px!important}
+.secondary-btn:hover{background:var(--warm-2)!important}
+.mini-btn{border:1.5px solid var(--line)!important;border-radius:999px!important;background:var(--paper-2)!important;color:var(--ink)}
+.mini-btn:hover{border-color:var(--warm)!important;color:var(--warm)}
+.danger-btn{border-radius:999px!important}
+
+/* 表格與表單 */
+.admin-table th{background:var(--paper)!important;color:var(--muted)}
+.admin-table th,.admin-table td{border-bottom-color:var(--line)!important}
+#admin-app input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),#admin-app select,#admin-app textarea{border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-family:inherit}
+#admin-app input:focus,#admin-app select:focus,#admin-app textarea:focus{outline:2px solid var(--warm);outline-offset:0;border-color:transparent}
+#admin-app input[type=checkbox],#admin-app input[type=radio]{accent-color:var(--warm)}
+
+@media(max-width:850px){
+  #admin-app .admin-side{border-right:0;border-bottom:1px solid var(--line)}
+  #admin-app .admin-side .shop-brand:before{width:24px;height:33px}
+  #admin-app .admin-side .shop-brand:after{font-size:15px}
+  #admin-app .admin-nav button{padding:8px 13px!important}
+  #admin-app .admin-side-tools{border-top:0!important}
+}
