@@ -3,7 +3,7 @@
    all shop-specific controls/components intact. */
 
 html,body{min-height:100%;}
-body{margin:0;background:#f1ece2;overflow-x:hidden;}
+body{margin:0;background:#f6efe6;overflow-x:hidden;}
 #admin-app{min-height:100vh;}
 
 /* The initial #admin-app keeps the admin-login class after authentication.
@@ -19,7 +19,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   overflow:visible!important;
   grid-template-columns:238px minmax(0,1fr)!important;
   align-items:stretch!important;
-  background:#f1ece2;
+  background:#f6efe6;
 }
 
 /* Sidebar mirrors assets/admin-shell.css used by 77waxing. */
@@ -35,7 +35,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   min-width:0;
   padding:32px 18px 24px!important;
   overflow:hidden;
-  background:#3a3836!important;
+  background:#392b23!important;
 }
 
 #admin-app .admin-side .shop-brand{
@@ -45,7 +45,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   font-size:28px!important;
   line-height:1;
   white-space:nowrap;
-  color:#f9f6f0!important;
+  color:#f6efe6!important;
   text-decoration:none;
 }
 
@@ -72,7 +72,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   border:0!important;
   border-radius:11px!important;
   background:transparent!important;
-  color:#f9f6f0!important;
+  color:#f6efe6!important;
   text-align:left;
   font:inherit;
   font-size:15px!important;
@@ -105,7 +105,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   min-height:42px;
   padding:0 12px;
   border-radius:11px;
-  color:#f9f6f0;
+  color:#f6efe6;
   text-decoration:none;
   font-size:15px;
   font-weight:600;
@@ -126,7 +126,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   border:1px solid rgba(249,246,240,.24)!important;
   border-radius:999px!important;
   background:transparent!important;
-  color:#f9f6f0!important;
+  color:#f6efe6!important;
   font:inherit;
   font-size:15px!important;
   font-weight:600!important;
@@ -135,9 +135,9 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   transition:background .16s ease,color .16s ease,border-color .16s ease;
 }
 #admin-app #logout.admin-side-logout:hover{
-  background:#f9f6f0!important;
-  color:#3a3836!important;
-  border-color:#f9f6f0!important;
+  background:#f6efe6!important;
+  color:#392b23!important;
+  border-color:#f6efe6!important;
 }
 
 #admin-app .admin-main{
@@ -145,7 +145,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   max-width:none;
   min-width:0;
   padding:38px 34px 54px!important;
-  background:#f1ece2;
+  background:#f6efe6;
 }
 
 #admin-app .admin-top{
@@ -235,7 +235,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   align-content:start;
   gap:14px;
   padding:20px;
-  border:1px solid #eadfce;
+  border:1px solid #ead8c3;
   border-radius:16px;
   background:#fbf8f2;
 }
@@ -279,10 +279,10 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   place-items:center;
   margin:0;
   overflow:hidden;
-  border:1px solid #eadfce;
+  border:1px solid #ead8c3;
   border-radius:12px;
   background:#f5ede1;
-  color:#765d43;
+  color:#8a4428;
   font-size:.82rem;
 }
 .admin-home-image-preview{aspect-ratio:4/3;}
@@ -300,11 +300,11 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
 }
 .admin-review-editor .product-media-upload-head{align-items:center;}
 .admin-review-editor .product-media-upload-head p{margin:0;}
-.admin-review-editor .product-image-upload-button:focus-within{outline:2px solid #8b7355;outline-offset:3px;}
+.admin-review-editor .product-image-upload-button:focus-within{outline:2px solid #a65331;outline-offset:3px;}
 .admin-review-editor .product-image-upload-button:has(input:disabled){opacity:.62;cursor:default;}
 .admin-review-editor .product-image-upload-status{margin:0;}
 .admin-review-editor .product-image-upload-status:empty{display:none;}
-.admin-review-editor progress{width:100%;height:12px;accent-color:#8b7355;}
+.admin-review-editor progress{width:100%;height:12px;accent-color:#a65331;}
 .admin-review-editor .product-media-thumb{min-height:170px;background:#fbf8f3;}
 .admin-review-editor .product-media-thumb img{background:transparent;}
 .admin-review-editor [hidden]{display:none;}
@@ -380,7 +380,7 @@ body{margin:0;background:#f1ece2;overflow-x:hidden;}
   aspect-ratio:1;
   overflow:hidden;
   background:#f5ede1;
-  color:#765d43;
+  color:#8a4428;
   font-size:.82rem;
 }
 .admin-catalog-media img{

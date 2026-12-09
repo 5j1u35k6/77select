@@ -214,6 +214,8 @@ function showView(view) {
     addingProduct = false;
   }
   currentView = view;
+  // 前台編輯／促銷活動是外掛的側欄鈕，切回一般頁面時要一起取消選取。
+  $$(".admin-nav button:not([data-view])").forEach((button) => button.classList.remove("on"));
   $$("[data-view]").forEach((button) => {
     const active = button.dataset.view === view;
     button.classList.toggle("on", active);

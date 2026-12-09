@@ -18,7 +18,7 @@
 .sf-checks{display:grid;gap:4px}
 .sf-h3{margin:22px 0 10px;font-size:15px}
 .sf-code{width:100%;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace!important}
-.sf-product .admin-table input{width:100%;border:1px solid #ded4c4;border-radius:8px;padding:6px 8px}
+.sf-product .admin-table input{width:100%;border:1px solid #e6d9ca;border-radius:8px;padding:6px 8px}
 .sf-sticky{position:sticky;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 0;background:linear-gradient(transparent,var(--paper) 30%)}
 @media(max-width:760px){.sf-row{grid-template-columns:1fr}.sf-row-tools{flex-direction:row}.sf-row-fields{grid-template-columns:1fr}}
 .sf-panel .check-line{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}.sf-panel .check-line input{width:auto!important;min-height:0!important;margin:0;flex:0 0 auto}.sf-checks{align-content:start}.sf-product .settings-grid{align-items:start}
