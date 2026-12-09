@@ -73,7 +73,6 @@ async function audit(db, auth, order) {
   if (!user) return;
   await addDoc(collection(db, "shopAuditLogs"), {
     adminUid: user.uid,
-    adminEmail: user.email || null,
     action: "order_delete_permanent",
     targetId: order.id,
     detail: JSON.stringify({

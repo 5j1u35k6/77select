@@ -6,7 +6,7 @@ import { addDoc, collection, doc, getDoc, getFirestore, runTransaction, serverTi
 import { bundleParts, giftPointCheck } from "./store/pricing.js?v=20261208-rwd1";
 
 const ADMIN_APP_NAME = "77waxing-shop-admin";
-const DEFAULT_EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
+const DEFAULT_NOTIFY_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const int = (value) => Math.max(0, Math.round(Number(value) || 0));
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -196,7 +196,6 @@ async function audit(db, auth, action, targetId, detail = "") {
   if (!user) return;
   await addDoc(collection(db, "shopAuditLogs"), {
     adminUid: user.uid,
-    adminEmail: user.email || null,
     action,
     targetId,
     detail: String(detail || "").slice(0, 1000),
@@ -204,12 +203,12 @@ async function audit(db, auth, action, targetId, detail = "") {
   }).catch(console.warn);
 }
 
-async function dispatchShopEmail(db, auth, orderId) {
+async function dispatchShopNotify(db, auth, orderId) {
   try {
     const user = auth.currentUser;
     if (!user) return;
     const [settingsSnap,idToken] = await Promise.all([getDoc(doc(db, "shopSettings", "public")).catch(() => null),user.getIdToken()]);
-    const url = String(settingsSnap?.data?.()?.appsScriptEmailUrl || DEFAULT_EMAIL_URL).trim() || DEFAULT_EMAIL_URL;
+    const url = String(settingsSnap?.data?.()?.appsScriptUrl || DEFAULT_NOTIFY_URL).trim() || DEFAULT_NOTIFY_URL;
     await fetch(url, {
       method: "POST",
       mode: "no-cors",
@@ -219,7 +218,7 @@ async function dispatchShopEmail(db, auth, orderId) {
       body: JSON.stringify({ kind: "shop_order", orderId, idToken }),
     }).catch(() => {});
   } catch (error) {
-    console.warn("77select order email dispatch failed", error);
+    console.warn("77select order LINE notify dispatch failed", error);
   }
 }
 
@@ -424,7 +423,7 @@ document.addEventListener("click", async (event) => {
 
   let cancellationReason = "";
   if (action === "cancel") {
-    const input = window.prompt("請輸入取消原因（客人會在訂單頁看到，Email 通知也會使用這段文字）：", "");
+    const input = window.prompt("請輸入取消原因（客人會在訂單頁看到，LINE 通知也會使用這段文字）：", "");
     if (input === null) return;
     cancellationReason = input.trim();
     if (!cancellationReason) {
@@ -442,7 +441,7 @@ document.addEventListener("click", async (event) => {
     else await cancelVariantOrder(db, button.dataset.order, cancellationReason);
     await Promise.all([
       audit(db, auth, `order_${action}_variants`, button.dataset.order, cancellationReason),
-      dispatchShopEmail(db, auth, button.dataset.order),
+      dispatchShopNotify(db, auth, button.dataset.order),
     ]);
     flash(action === "confirm" ? "訂單已接單，規格庫存與數量優惠已重新核對。" : "訂單已取消，原因已儲存並同步給客人。 ");
   } catch (error) {

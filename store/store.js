@@ -1,9 +1,7 @@
 // 77select 新版前台（2026-12 改版）。
 // 版面來自新版設計；商品價格／庫存／上下架、訂單、留言、會員都沿用原本的 Firebase 後台。
-import "../assets/member-auth.js?v=20261026-audit1";
-import "../assets/google-auth-ui.js?v=20261026-audit1";
-import "../assets/member-auth-popup-fix.js?v=20261026-audit1";
-import "../assets/account-linking.js?v=20261026-audit1";
+import "../assets/member-auth.js?v=20261209-line";
+import "../assets/member-auth-popup-fix.js?v=20261209-line";
 import { onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { getPublicFirebase } from "../assets/public-firebase.js?v=20261026-audit1";
@@ -14,7 +12,8 @@ import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unit
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
-const EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
+const LEGACY_RULES_PLACEHOLDER = "no-email@77waxing.invalid";
+const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const DB_URL = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
 const OLD_SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
 const PRODUCT_FIELDS = ["name", "active", "variants", "store", "sortOrder", "category", "description", "precautions", "spec", "price", "stock"];
@@ -28,7 +27,7 @@ const load = (key, fallback) => { try { const v = JSON.parse(localStorage.getIte
 const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
 const CART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8.5h15l1.2 12H3.3l1.2-12Z"/><path d="M8.6 9V6.4a3.4 3.4 0 0 1 6.8 0V9"/><path d="M12 12.5v5M9.5 15h5"/></svg>';
 
-// 只允許站內錨點、https 與 mailto 連結，避免後台貼上的內容夾帶腳本。
+// 只允許站內錨點與 https 連結，避免後台貼上的內容夾帶腳本。
 function safeHtml(html) {
   const tpl = document.createElement("template");
   tpl.innerHTML = String(html || "");
@@ -37,7 +36,7 @@ function safeHtml(html) {
     [...node.attributes].forEach((attr) => {
       const name = attr.name.toLowerCase();
       if (name.startsWith("on")) node.removeAttribute(attr.name);
-      if ((name === "href" || name === "src") && !/^(#|https:|mailto:|store\/img\/|\.\/)/i.test(attr.value.trim())) node.removeAttribute(attr.name);
+      if ((name === "href" || name === "src") && !/^(#|https:|store\/img\/|\.\/)/i.test(attr.value.trim())) node.removeAttribute(attr.name);
     });
   });
   return tpl.content;
@@ -871,13 +870,15 @@ async function createOrder(data) {
   for (let n = 1; n <= hint; n += 1) seq.push(n);
   for (const n of seq) {
     const orderNo = `${day}${String(n).padStart(4, "0")}`;
-    try {
-      await setDoc(doc(db, "shopOrders", orderNo), { ...data, orderNo });
-      store(hintKey, n);
-      return orderNo;
-    } catch (error) {
-      if (error?.code === "permission-denied") continue;
-      throw error;
+    // 暫時相容：Firestore 規則部署前，舊規則仍要求 email 欄位，所以被拒時用佔位值再試一次；規則部署後請刪掉佔位那一組。
+    for (const extra of [{}, { email: LEGACY_RULES_PLACEHOLDER }]) {
+      try {
+        await setDoc(doc(db, "shopOrders", orderNo), { ...data, ...extra, orderNo });
+        store(hintKey, n);
+        return orderNo;
+      } catch (error) {
+        if (error?.code !== "permission-denied") throw error;
+      }
     }
   }
   throw new Error("今天的訂單編號已滿，請 LINE 聯絡 77。");
@@ -888,15 +889,14 @@ $("checkout-form").addEventListener("submit", async (e) => {
   if (submitting) return;
   const err = $("err");
   const g = (id) => ($(id)?.value || "").trim();
-  const name = g("checkout-name"), phone = g("checkout-phone"), email = g("checkout-email"), note = g("checkout-note");
+  const name = g("checkout-name"), phone = g("checkout-phone"), note = g("checkout-note");
   const o = currentShip();
   const pay = document.querySelector("input[name=pay]:checked")?.value || "transfer";
   let storeInfo = "";
   if (o.field === "store") storeInfo = g("f-store") + (g("f-store-id") ? ` (${g("f-store-id")})` : "");
   if (o.field === "address") storeInfo = g("f-addr");
   if (!cart.length) { err.textContent = "購物車是空的"; return; }
-  if (!name || !phone || !email) { err.textContent = "請填寫姓名、手機和 Email"; return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "Email 格式好像不對，請再確認一下"; return; }
+  if (!name || !phone) { err.textContent = "請填寫姓名和手機"; return; }
   if (phone.replace(/\D/g, "").length < 8) { err.textContent = "手機號碼格式好像不對，請再確認一下"; return; }
   if (o.field !== "none" && !storeInfo.trim()) { err.textContent = o.field === "address" ? "請填寫收件地址" : "請填寫取貨門市名稱"; return; }
   if (!$("checkout-terms").checked) { err.textContent = "請先勾選同意訂購、退換貨與隱私說明"; return; }
@@ -945,7 +945,7 @@ $("checkout-form").addEventListener("submit", async (e) => {
     if (left > 0) throw new Error(`還有 ${left} 點贈品沒選。點數限這次訂單使用完畢，請回購物車選好贈品再送出。`);
     const notes = [note, o.confirmFee && fee === 0 && o.free && pr.total < o.free ? "宅配運費待 77 確認" : ""].filter(Boolean).join("\n").slice(0, 1000);
     const data = {
-      ownerUid: currentUser.uid, customerName: name, phone, email, deliveryMethod: o.id, paymentMethod: pay, storeInfo: storeInfo.slice(0, 180),
+      ownerUid: currentUser.uid, customerName: name, phone, deliveryMethod: o.id, paymentMethod: pay, storeInfo: storeInfo.slice(0, 180),
       shippingFee: fee, items: orderItems, subtotal: pr.total, total: pr.total + fee, status: "pending", inventoryCommitted: false, trackingNumber: null,
       note: notes || null, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
@@ -955,13 +955,13 @@ $("checkout-form").addEventListener("submit", async (e) => {
     const msg = lineMessage(orderNo, pr, o, fee, { name, phone, pay, storeInfo });
     cart = []; pick = {}; saveCart(); store(GIFT_KEY, pick);
     $("done-hint").innerHTML = "";
-    $("done-hint").append(`訂單編號 `, el("b", null, orderNo), `，77 收到後會在 LINE／Email 回覆匯款帳號。想更快確認，可以按下方按鈕用 LINE 把訂單傳給 77；之後在「會員 → 我的訂單」可以看到出貨進度。`);
+    $("done-hint").append(`訂單編號 `, el("b", null, orderNo), `，77 收到後會在 LINE 回覆匯款帳號。想更快確認，可以按下方按鈕用 LINE 把訂單傳給 77；之後在「會員 → 我的訂單」可以看到出貨進度。`);
     $("preview").textContent = msg;
     $("send").href = "https://line.me/R/oaMessage/" + encodeURIComponent(SF.lineId || "@517qsogs") + "/?" + encodeURIComponent(msg);
     $("copy").textContent = "複製訂單內容";
     $("copy").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("copy").textContent = "已複製，貼到 LINE 傳給 77 就好"; } catch { $("copy").textContent = "無法複製，請長按上方文字複製"; } };
     step(2);
-    dispatchEmail(orderNo);
+    dispatchNotify(orderNo);
   } catch (error) {
     console.error(error);
     err.textContent = error?.code === "permission-denied" ? "訂單暫時無法送出，請重新整理後再試，或直接 LINE 聯絡 77。" : (error?.message || "訂單送出失敗，請稍後再試。");
@@ -969,12 +969,12 @@ $("checkout-form").addEventListener("submit", async (e) => {
     submitting = false; btn.disabled = false; btn.textContent = "送出訂單";
   }
 });
-async function dispatchEmail(orderId) {
+async function dispatchNotify(orderId) {
   try {
     const idToken = await currentUser?.getIdToken?.();
-    const url = String(settings.appsScriptEmailUrl || EMAIL_URL).trim() || EMAIL_URL;
+    const url = String(settings.appsScriptUrl || NOTIFY_URL).trim() || NOTIFY_URL;
     await fetch(url, { method: "POST", mode: "no-cors", cache: "no-store", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "shop_order", orderId, idToken }) });
-  } catch (error) { console.warn("77select order email", error); }
+  } catch (error) { console.warn("77select order LINE notify", error); }
 }
 
 /* ---------------- orders & messages ---------------- */
@@ -1025,13 +1025,18 @@ document.addEventListener("click", (e) => {
 });
 $("qa-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const err = $("qa-err"), name = $("qa-name").value.trim(), email = $("qa-email").value.trim(), content = $("qa-content").value.trim();
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || content.length < 2) { err.textContent = "請填寫姓名、有效的 Email 和想問的問題"; return; }
+  const err = $("qa-err"), name = $("qa-name").value.trim(), content = $("qa-content").value.trim();
+  if (!name || content.length < 2) { err.textContent = "請填寫姓名和想問的問題"; return; }
   err.textContent = "";
   const btn = $("qa-submit"); btn.disabled = true; btn.textContent = "送出中…";
   try {
     if (!auth.currentUser) await signInAnonymously(auth);
-    await addDoc(collection(db, "shopMessages"), { ownerUid: auth.currentUser.uid, name, email, content: content.slice(0, 1500), reply: null, status: "pending", createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    const message = { ownerUid: auth.currentUser.uid, name, content: content.slice(0, 1500), reply: null, status: "pending", createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    // 暫時相容：Firestore 規則部署前，舊規則仍要求 email 欄位；規則部署後請刪掉這段再送一次的程式。
+    await addDoc(collection(db, "shopMessages"), message).catch((error) => {
+      if (error?.code !== "permission-denied") throw error;
+      return addDoc(collection(db, "shopMessages"), { ...message, email: LEGACY_RULES_PLACEHOLDER });
+    });
     $("qa-content").value = "";
     err.textContent = "";
     toast("留言已送出，77 回覆後會顯示在留言紀錄", false);

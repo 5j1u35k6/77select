@@ -25,7 +25,7 @@ async function unitTests() {
     const file = 'index.html', html = read(file);
     assert.doesNotMatch(html, /<base\s/i, 'the storefront is served from the 77select site itself');
     assert.match(html, /<script type="module" src="\.\/store\/store\.js\?v=/, `${file}: loads the new storefront`);
-    for (const id of ['cart-open', 'checkout-form', 'checkout-name', 'checkout-phone', 'checkout-email', 'qa-name', 'qa-email', 'quiz', 'ask', 'hero-en', 'hero-zh'])
+    for (const id of ['cart-open', 'checkout-form', 'checkout-name', 'checkout-phone', 'qa-name', 'quiz', 'ask', 'hero-en', 'hero-zh'])
       assert.match(html, new RegExp(`id="${id}"`), `${file}: keeps #${id}`);
     assert.match(html, /data-member-trigger/, `${file}: member button`);
     assert.match(html, /data-tab="orders"/, `${file}: member center can open my orders`);
@@ -62,7 +62,7 @@ async function unitTests() {
   const privateRoot = { innerHTML:'private order data' }, user = {uid:'A'};
   const identity = vm.createContext({ auth:{currentUser:user}, authVersion:0, currentUser:user,products:[],orders:[],messages:[],filteredOrderCache:[],
     $:()=>privateRoot,cleanupListeners(){},onAuthStateChanged:(_auth,callback)=>{authCallback=callback},
-    isAdmin:()=>new Promise(resolve=>permissionResolve=resolve),mountAdmin:()=>mounted++,renderLogin:()=>{privateRoot.innerHTML='login'},signOut:async()=>{} });
+    isAdmin:()=>new Promise(resolve=>permissionResolve=resolve),mountAdmin:()=>mounted++,renderLogin:()=>{privateRoot.innerHTML='login'},signOut:async()=>{},lineCallback:Promise.resolve(null),loginNotice:'' });
   vm.runInContext(part('admin.js','onAuthStateChanged(auth, async (user)','document.addEventListener("input"'),identity);
   const oldPermission=authCallback(user);
   assert.doesNotMatch(privateRoot.innerHTML,/private order data/,'switching account hides private UI before checking permissions');

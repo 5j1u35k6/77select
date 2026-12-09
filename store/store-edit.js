@@ -3,7 +3,7 @@
 // 可以編輯：最上方標語、主視覺文字、關於 77select、明星商品、常見問題（Q&A）、客人好評、客人照片（上傳檔案），
 // 以及商品頁的名稱、分類文字、特色標籤與商品介紹。價格、庫存、規格與商品圖片仍在後台修改。
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { deleteDoc, doc, getDoc, getFirestore, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfig } from "../assets/firebase-config.js?v=20261026-audit1";
 
@@ -34,7 +34,7 @@ body.ed-on{padding-bottom:84px}
 .ed-bar button:disabled{opacity:.45;cursor:default}
 .ed-login{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 .ed-login[hidden]{display:none}
-.ed-login input{flex:1 1 180px;min-height:40px;border-radius:12px;border:1px solid #6f5d50;background:#3a2d27;color:#fff5e9;padding:0 12px;font:inherit}
+.ed-login a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:#e08b62;color:#2f2420;font-weight:700;text-decoration:none}
 body.ed-on [data-ed]{outline:1.5px dashed rgba(166,83,49,.55);outline-offset:3px;border-radius:4px;cursor:text;min-width:2em}
 body.ed-on [data-ed]:hover{outline-color:#a65331;background:rgba(224,139,98,.08)}
 body.ed-on [data-ed]:focus{outline:2px solid #a65331;background:rgba(224,139,98,.12)}
@@ -65,25 +65,16 @@ function buildBar() {
   saveBtn = el("button", "ed-primary", "儲存變更"); saveBtn.type = "button"; saveBtn.disabled = true;
   discardBtn = el("button", null, "放棄修改"); discardBtn.type = "button"; discardBtn.disabled = true;
   const exit = el("button", null, "離開編輯"); exit.type = "button";
-  loginForm = el("form", "ed-login"); loginForm.hidden = true;
-  loginForm.innerHTML = '<input name="email" type="email" autocomplete="username" placeholder="管理員 Email" required><input name="password" type="password" autocomplete="current-password" placeholder="密碼" required><button class="ed-primary" type="submit">登入編輯</button>';
+  // 管理員一律到後台用 LINE 登入；前台編輯與後台共用同一個登入狀態，登入後回到這頁重新整理即可。
+  loginForm = el("div", "ed-login"); loginForm.hidden = true;
+  const toAdmin = el("a", null, "到後台用 LINE 登入"); toAdmin.href = ADMIN_URL; toAdmin.target = "_blank"; toAdmin.rel = "noopener";
+  loginForm.append(toAdmin);
   bar.append(el("b", null, "前台編輯"), msg, discardBtn, saveBtn, exit, loginForm);
   document.body.append(bar);
   document.body.classList.add("ed-on");
   saveBtn.addEventListener("click", saveAll);
   discardBtn.addEventListener("click", discard);
   exit.addEventListener("click", leave);
-  loginForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const b = loginForm.querySelector("button"); b.disabled = true;
-    try {
-      await signInWithEmailAndPassword(auth, loginForm.elements.email.value.trim(), loginForm.elements.password.value);
-      loginForm.elements.password.value = "";
-    } catch (error) {
-      console.error(error);
-      say("登入失敗，請確認 Email 和密碼。");
-    } finally { b.disabled = false; }
-  });
 }
 function say(text, link) {
   msg.textContent = text;
@@ -456,7 +447,7 @@ export async function start(storeApi) {
     if (!user || user.isAnonymous) {
       if (on) location.reload();
       loginForm.hidden = false;
-      say("請用後台的管理員帳號登入，就能直接在這個畫面修改。");
+      say("請先到後台用管理員的 LINE 帳號登入，登入後回到這頁重新整理，就能直接在這個畫面修改。");
       return;
     }
     const ok = await getDoc(doc(db, "admins", user.uid)).then((s) => s.exists()).catch(() => false);
