@@ -208,6 +208,6 @@
 </div>
 
 <script src="./skin-quiz.js?v=20261201-quiz5" defer></script>
-<script type="module" src="./store/store.js?v=20261209-line"></script>
+<script type="module" src="./store/store.js?v=20261209-line2"></script>
 </body>
 </html>
