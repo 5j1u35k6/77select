@@ -12,7 +12,6 @@ import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unit
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
-const LEGACY_RULES_PLACEHOLDER = "no-email@77waxing.invalid";
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const DB_URL = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
 const OLD_SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
@@ -870,15 +869,13 @@ async function createOrder(data) {
   for (let n = 1; n <= hint; n += 1) seq.push(n);
   for (const n of seq) {
     const orderNo = `${day}${String(n).padStart(4, "0")}`;
-    // 暫時相容：Firestore 規則部署前，舊規則仍要求 email 欄位，所以被拒時用佔位值再試一次；規則部署後請刪掉佔位那一組。
-    for (const extra of [{}, { email: LEGACY_RULES_PLACEHOLDER }]) {
-      try {
-        await setDoc(doc(db, "shopOrders", orderNo), { ...data, ...extra, orderNo });
-        store(hintKey, n);
-        return orderNo;
-      } catch (error) {
-        if (error?.code !== "permission-denied") throw error;
-      }
+    try {
+      await setDoc(doc(db, "shopOrders", orderNo), { ...data, orderNo });
+      store(hintKey, n);
+      return orderNo;
+    } catch (error) {
+      if (error?.code === "permission-denied") continue;
+      throw error;
     }
   }
   throw new Error("今天的訂單編號已滿，請 LINE 聯絡 77。");
@@ -1032,11 +1029,7 @@ $("qa-form").addEventListener("submit", async (e) => {
   try {
     if (!auth.currentUser) await signInAnonymously(auth);
     const message = { ownerUid: auth.currentUser.uid, name, content: content.slice(0, 1500), reply: null, status: "pending", createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
-    // 暫時相容：Firestore 規則部署前，舊規則仍要求 email 欄位；規則部署後請刪掉這段再送一次的程式。
-    await addDoc(collection(db, "shopMessages"), message).catch((error) => {
-      if (error?.code !== "permission-denied") throw error;
-      return addDoc(collection(db, "shopMessages"), { ...message, email: LEGACY_RULES_PLACEHOLDER });
-    });
+    await addDoc(collection(db, "shopMessages"), message);
     $("qa-content").value = "";
     err.textContent = "";
     toast("留言已送出，77 回覆後會顯示在留言紀錄", false);
