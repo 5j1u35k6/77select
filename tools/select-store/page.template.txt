@@ -9,13 +9,13 @@
 <meta property="og:title" content="77select｜日常保養選物">
 <meta property="og:description" content="款款心動，瓶瓶用空。讓保養回歸簡單，讓選擇更有方向。">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/svg+xml" href="./favicon-77select.svg?v=20261125-brand1">
+<link rel="icon" type="image/png" href="./favicon-77select.png?v=20261210-t1"><link rel="apple-touch-icon" href="./apple-touch-icon-77select.png?v=20261210-t1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preload" as="image" href="./store/img/hero-photo.webp" imagesrcset="./store/img/hero-photo-720.webp 450w, ./store/img/hero-photo.webp 900w" imagesizes="(min-width:760px) 62vh, 100vw" fetchpriority="high">
-<link rel="stylesheet" href="./store/store.css?v=20261201-store2">
+<link rel="stylesheet" href="./store/store.css?v=20261210-credit1">
 <link rel="stylesheet" href="./skin-quiz.css?v=20261201-quiz5">
 <link rel="stylesheet" href="./store/store-extra.css?v=20261208-rwd1">
 </head>
@@ -148,6 +148,7 @@
   <p><b>77select</b>・77waxing 的日常保養選物</p>
   <p><a href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener">LINE 官方帳號 @517qsogs</a>　<a href="https://www.instagram.com/77waxing/" target="_blank" rel="noopener">Instagram</a></p>
   <p><a href="./policies.html" target="_blank" rel="noopener">訂購、退換貨與隱私說明</a></p>
+  <p class="credit">Power By Arno</p>
   <details class="privacy"><summary>隱私權說明</summary>
     <p>下單和留言時填寫的姓名、手機和收件資料，只會用來處理你的訂單、出貨和回覆問題，不會提供給其他人，也不會拿來做其他用途。</p>
     <p>訂單和留言會保存在 77select 的訂單系統，登入會員後可以在「我的訂單」看到進度；想刪除資料，可以在 LINE 請 77 協助。</p>
