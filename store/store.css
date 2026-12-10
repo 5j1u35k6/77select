@@ -72,6 +72,7 @@ details p,details dl{margin:0 0 14px;font-size:15px;color:var(--soft)}
 dl{display:grid;grid-template-columns:6.5em 1fr;gap:6px 12px}dt{color:var(--ink)}dd{margin:0}
 footer{background:#392b23;color:#e9d9c6;padding:36px max(5vw,16px) 110px;text-align:center;font-size:14px}
 footer a{color:#fff5e9}
+footer .credit{font-size:12px;opacity:.7;letter-spacing:.04em}
 .privacy{margin-top:12px;font-size:13px}.privacy summary{cursor:pointer;text-decoration:underline;list-style:none}.privacy p{margin:8px auto;max-width:560px;text-align:left;line-height:1.7;color:#e9d9c6}
 .bar{display:none}
 @media(max-width:820px){
