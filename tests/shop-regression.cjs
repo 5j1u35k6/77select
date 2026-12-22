@@ -32,7 +32,18 @@ async function unitTests() {
     assert.ok(html.indexOf('data-member-trigger') < html.indexOf('id="cart-open"'), `${file}: member button sits left of the cart`);
   }
   assert.match(read('store/store.js'), /\.id = "checkout-open"/, 'member login intercepts #checkout-open');
-  const after = await import(`data:text/javascript;base64,${Buffer.from(read('store/after-order.js')).toString('base64')}`);
+  const pickupUrl = `data:text/javascript;base64,${Buffer.from(read('store/pickup.js')).toString('base64')}`;
+  const pickup = await import(pickupUrl);
+  const lateNight = Date.parse('2026-12-22T23:30:00+08:00'), pastMidnight = Date.parse('2026-12-23T00:10:00+08:00');
+  assert.deepEqual(pickup.pickupDates({}, lateNight)[0], { key: '2026-12-24', label: '2026/12/24（四）' }, 'earliest pickup is two days after the order, Taipei time');
+  assert.equal(pickup.pickupDates({}, pastMidnight)[0].key, '2026-12-25', 'the earliest day moves on at midnight in Taipei');
+  assert.equal(pickup.pickupDates({ pickupClosedDays: [4] }, lateNight)[0].key, '2026-12-25', 'closed weekdays are skipped');
+  assert.deepEqual([pickup.pickupSlots({})[0], pickup.pickupSlots({}).at(-1)], ['08:00', '20:00']);
+  assert.deepEqual(pickup.parseSlots('9:00，14:30、25:00 09:00'), ['09:00', '14:30']);
+  assert.equal(pickup.pickupText({}, '2026-12-24', '14:00', lateNight), '2026/12/24（四）14:00');
+  assert.equal(pickup.pickupText({}, '2026-12-24', '14:00', pastMidnight), '', 'a date that is no longer allowed is rejected on submit');
+  assert.equal(pickup.pickupText({ pickupSlots: ['10:00'] }, '2026-12-24', '14:00', lateNight), '', 'a removed slot is rejected on submit');
+  const after = await import(`data:text/javascript;base64,${Buffer.from(read('store/after-order.js').replace(/"\.\/pickup\.js[^"]*"/, JSON.stringify(pickupUrl))).toString('base64')}`);;
   assert.equal(after.twqrPayload(1440, after.transferBank({})), 'TWQRP://700NTTransfer/158/02/V1?D1=144000&D5=700&D6=0000211790725657&D10=901', 'transfer QR carries the order total and the shop account');
   assert.deepEqual(after.transferBank({ transferBankCode: '812', transferBankName: '台新', transferBankAccount: '1234-5678' }), { code: '812', name: '台新', account: '1234-5678' });
   assert.equal(after.transferBank({ transferBankCode: '812' }), after.DEFAULT_BANK, 'a bank code without an account is ignored');
