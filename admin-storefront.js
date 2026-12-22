@@ -3,7 +3,7 @@
 import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { GIFTS, PAIRS, PRODUCTS, SETTINGS } from "./store/catalog.js?v=20261208-rwd1";
+import { GIFTS, PAIRS, PRODUCTS, SETTINGS } from "./store/catalog.js?v=20261222-pay1";
 import { DETAILS } from "./store/details.js?v=20261201-store1";
 import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261208-rwd1";
 
