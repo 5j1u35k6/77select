@@ -6,7 +6,8 @@ import { firebaseConfig } from "./assets/firebase-config.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 import { allProducts, catalogCategories, catalogCategory, categoryFromCollectionKey, filterProducts, seriesSlogan } from "./series.js?v=20261124-series1";
 import { bindHomepageReviewEditor, homepageReviewMarkup, normalizeReviewImages, reviewImageDocumentId } from "./admin-home-reviews.js?v=20261125-review1";
-import { transferBank } from "./store/after-order.js?v=20261222-pay1";
+import { transferBank } from "./store/after-order.js?v=20261222-pickup1";
+import { closedDays, parseSlots, pickupNote, pickupSlots, WEEKDAYS } from "./store/pickup.js?v=20261222-pickup1";
 
 const app = initializeApp(firebaseConfig, "77waxing-shop-admin");
 const auth = getAuth(app);
@@ -24,8 +25,7 @@ const DEFAULT_SETTINGS = {
   shippingFeeFamily: 60,
   enableCashPickup: true,
   enableTransfer: true,
-  pickupEta: "",
-  pickupNote: "工作室自取時間會在訂單確認後通知。",
+  pickupNote: "",
   transferNote: "匯款資訊請以 77waxing 訂單確認通知為準。",
   appsScriptUrl: DEFAULT_NOTIFY_URL,
 };
@@ -670,7 +670,7 @@ async function cancelOrder(orderId) {
 }
 function exportOrders() {
   const rows = filteredOrderCache;
-  const data = [["訂單編號", "日期", "姓名", "電話", "狀態", "交付", "門市", "金額", "品項"], ...rows.map((o) => [o.orderNo || o.id, formatDate(o.createdAt), o.customerName || "", o.phone || "", STATUS[o.status] || o.status || "", o.deliveryMethod || "", o.storeInfo || "", Number(o.total || 0), (o.items || []).map((i) => `${i.name}x${i.quantity}`).join(" | ")])];
+  const data = [["訂單編號", "日期", "姓名", "電話", "狀態", "交付", "門市／取貨時間", "金額", "品項"], ...rows.map((o) => [o.orderNo || o.id, formatDate(o.createdAt), o.customerName || "", o.phone || "", STATUS[o.status] || o.status || "", o.deliveryMethod || "", o.storeInfo || "", Number(o.total || 0), (o.items || []).map((i) => `${i.name}x${i.quantity}`).join(" | ")])];
   const csv = data.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -903,7 +903,7 @@ async function saveHomepage(event, reviewEditor) {
 }
 
 function renderSettings() {
-  $("#admin-view").innerHTML = `<form id="settings-form" class="panel"><div class="settings-grid"><div class="field"><label>商店名稱</label><input id="s-store" value="${esc(settings.storeName)}"></div><label class="check-line"><input id="s-pickup" type="checkbox" ${settings.enablePickup ? "checked" : ""}><span>工作室自取</span></label><label class="check-line"><input id="s-cash" type="checkbox" ${settings.enableCashPickup ? "checked" : ""}><span>自取付款</span></label><label class="check-line"><input id="s-711" type="checkbox" ${settings.enable711 ? "checked" : ""}><span>7-11 店到店</span></label><div class="field"><label>7-11 運費</label><input id="s-fee711" type="number" min="0" value="${Number(settings.shippingFee711 || 0)}"></div><label class="check-line"><input id="s-family" type="checkbox" ${settings.enableFamily ? "checked" : ""}><span>全家店到店</span></label><div class="field"><label>全家運費</label><input id="s-feefamily" type="number" min="0" value="${Number(settings.shippingFeeFamily || 0)}"></div><label class="check-line"><input id="s-transfer" type="checkbox" ${settings.enableTransfer ? "checked" : ""}><span>銀行轉帳</span></label><div></div><div class="field wide"><label>預計取貨時間（自取訂單送出後顯示，留白就只顯示自取說明）</label><input id="s-pickup-eta" maxlength="80" value="${esc(settings.pickupEta)}"></div><div class="field wide"><label>自取說明</label><textarea id="s-pickup-note" rows="2">${esc(settings.pickupNote)}</textarea></div><div class="field"><label>匯款銀行代碼（3 碼）</label><input id="s-bank-code" inputmode="numeric" maxlength="3" value="${esc(transferBank(settings).code)}"></div><div class="field"><label>匯款銀行名稱</label><input id="s-bank-name" maxlength="30" value="${esc(transferBank(settings).name)}"></div><div class="field wide"><label>匯款帳號（客人下單後的 QR Code 會轉到這裡）</label><input id="s-bank-account" inputmode="numeric" maxlength="30" value="${esc(transferBank(settings).account)}"></div><div class="field wide"><label>LINE 通知服務網址（Apps Script）</label><input id="s-notify-url" type="url" value="${esc(settings.appsScriptUrl || DEFAULT_NOTIFY_URL)}"></div></div><button class="primary-btn" style="margin-top:18px" type="submit">儲存商店設定</button></form>`;
+  $("#admin-view").innerHTML = `<form id="settings-form" class="panel"><div class="settings-grid"><div class="field"><label>商店名稱</label><input id="s-store" value="${esc(settings.storeName)}"></div><label class="check-line"><input id="s-pickup" type="checkbox" ${settings.enablePickup ? "checked" : ""}><span>工作室自取</span></label><label class="check-line"><input id="s-cash" type="checkbox" ${settings.enableCashPickup ? "checked" : ""}><span>自取付款</span></label><label class="check-line"><input id="s-711" type="checkbox" ${settings.enable711 ? "checked" : ""}><span>7-11 店到店</span></label><div class="field"><label>7-11 運費</label><input id="s-fee711" type="number" min="0" value="${Number(settings.shippingFee711 || 0)}"></div><label class="check-line"><input id="s-family" type="checkbox" ${settings.enableFamily ? "checked" : ""}><span>全家店到店</span></label><div class="field"><label>全家運費</label><input id="s-feefamily" type="number" min="0" value="${Number(settings.shippingFeeFamily || 0)}"></div><label class="check-line"><input id="s-transfer" type="checkbox" ${settings.enableTransfer ? "checked" : ""}><span>銀行轉帳</span></label><div></div><div class="field wide"><label>自取時段（用逗號分隔，顧客最快可以選下單後第 2 天）</label><textarea id="s-pickup-slots" rows="2">${esc(pickupSlots(settings).join(", "))}</textarea></div><div class="field wide"><label>不開放自取的星期</label><div class="admin-actions">${WEEKDAYS.map((d, i) => `<label style="display:flex;align-items:center;gap:6px;margin-right:12px"><input type="checkbox" style="width:auto;min-height:0;margin:0" data-pickup-closed="${i}" ${closedDays(settings).includes(i) ? "checked" : ""}><span>${d}</span></label>`).join("")}</div></div><div class="field wide"><label>自取說明</label><textarea id="s-pickup-note" rows="2">${esc(pickupNote(settings))}</textarea></div><div class="field"><label>匯款銀行代碼（3 碼）</label><input id="s-bank-code" inputmode="numeric" maxlength="3" value="${esc(transferBank(settings).code)}"></div><div class="field"><label>匯款銀行名稱</label><input id="s-bank-name" maxlength="30" value="${esc(transferBank(settings).name)}"></div><div class="field wide"><label>匯款帳號（客人下單後的 QR Code 會轉到這裡）</label><input id="s-bank-account" inputmode="numeric" maxlength="30" value="${esc(transferBank(settings).account)}"></div><div class="field wide"><label>LINE 通知服務網址（Apps Script）</label><input id="s-notify-url" type="url" value="${esc(settings.appsScriptUrl || DEFAULT_NOTIFY_URL)}"></div></div><button class="primary-btn" style="margin-top:18px" type="submit">儲存商店設定</button></form>`;
   $("#settings-form").onsubmit = saveSettings;
 }
 async function saveSettings(event) {
@@ -918,7 +918,8 @@ async function saveSettings(event) {
     shippingFeeFamily: Math.max(0, Math.round(num("#s-feefamily"))),
     enableTransfer: bool("#s-transfer"),
     pickupNote: $("#s-pickup-note").value.trim(),
-    pickupEta: $("#s-pickup-eta").value.trim(),
+    pickupSlots: parseSlots($("#s-pickup-slots").value),
+    pickupClosedDays: $$("[data-pickup-closed]").filter((x) => x.checked).map((x) => Number(x.dataset.pickupClosed)),
     transferBankCode: $("#s-bank-code").value.trim(),
     transferBankName: $("#s-bank-name").value.trim(),
     transferBankAccount: $("#s-bank-account").value.trim(),
@@ -927,6 +928,8 @@ async function saveSettings(event) {
   };
   if (!data.enablePickup && !data.enable711 && !data.enableFamily) return flash("至少啟用一種交付方式。", "error");
   if (!data.enableCashPickup && !data.enableTransfer) return flash("至少啟用一種付款方式。", "error");
+  if (data.enablePickup && !data.pickupSlots.length) return flash("請填寫至少一個自取時段，例如 14:00。", "error");
+  if (data.enablePickup && data.pickupClosedDays.length === 7) return flash("至少要有一天開放自取。", "error");
   if (data.enableTransfer && (!/^\d{3}$/.test(data.transferBankCode) || !/^\d{6,16}$/.test(data.transferBankAccount.replace(/[\s-]/g, "")))) return flash("請填寫 3 碼銀行代碼和正確的匯款帳號。", "error");
   await setDoc(doc(db, "shopSettings", "public"), data, { merge: true });
   await audit("settings_update", "public");

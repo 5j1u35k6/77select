@@ -1,5 +1,7 @@
-// 下單後的付款與取貨說明：匯款訂單顯示該筆金額的轉帳 QR Code，自取訂單顯示預計取貨時間。
-// 完成頁和「我的訂單」共用；帳號與取貨時間在商店後台「商店設定」修改。
+// 下單後的付款與取貨說明：匯款訂單顯示該筆金額的轉帳 QR Code，自取訂單顯示顧客選的取貨時間。
+// 完成頁和「我的訂單」共用；帳號在商店後台「商店設定」修改。
+
+import { pickupNote } from "./pickup.js?v=20261222-pickup1";
 
 // 後台沒填匯款帳號時用這個。
 export const DEFAULT_BANK = { code: "700", name: "中華郵政", account: "0021179 0725657" };
@@ -72,18 +74,18 @@ function transferBox(order, settings) {
   return box;
 }
 
-function pickupBox(settings) {
+function pickupBox(order, settings) {
   const box = el("section", "ao-box ao-pickup");
-  const eta = text(settings.pickupEta), note = text(settings.pickupNote);
-  box.append(el("h3", null, eta ? "預計取貨時間" : "工作室自取"));
+  const eta = text(order.storeInfo);
+  box.append(el("h3", null, eta ? "取貨時間" : "工作室自取"));
   if (eta) box.append(el("p", "ao-eta", eta));
-  box.append(el("p", "ao-note", note || "商品準備好後，77 會用 LINE 通知你來取貨。"));
+  box.append(el("p", "ao-note", pickupNote(settings)));
   return box;
 }
 
 export function afterOrder(order, settings = {}) {
   const out = document.createDocumentFragment();
   if (showsTransfer(order)) out.append(transferBox(order, settings));
-  if (showsPickup(order)) out.append(pickupBox(settings));
+  if (showsPickup(order)) out.append(pickupBox(order, settings));
   return out;
 }

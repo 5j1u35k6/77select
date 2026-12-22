@@ -17,7 +17,7 @@
 <link rel="preload" as="image" href="./store/img/hero-photo.webp" imagesrcset="./store/img/hero-photo-720.webp 450w, ./store/img/hero-photo.webp 900w" imagesizes="(min-width:760px) 62vh, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="./store/store.css?v=20261210-credit1">
 <link rel="stylesheet" href="./skin-quiz.css?v=20261201-quiz5">
-<link rel="stylesheet" href="./store/store-extra.css?v=20261222-pay1">
+<link rel="stylesheet" href="./store/store-extra.css?v=20261222-pickup1">
 </head>
 <body class="is-home select-store">
 <div class="motto" id="motto">找到適合自己的保養，比買很多更重要</div>
@@ -210,6 +210,6 @@
 </div>
 
 <script src="./skin-quiz.js?v=20261201-quiz5" defer></script>
-<script type="module" src="./store/store.js?v=20261222-pay1"></script>
+<script type="module" src="./store/store.js?v=20261222-pickup1"></script>
 </body>
 </html>

@@ -9,7 +9,8 @@ import { firebaseConfig } from "../assets/firebase-config.js?v=20261026-audit1";
 import { DETAILS } from "./details.js?v=20261201-store1";
 import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261222-pay1";
 import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261208-rwd1";
-import { afterOrder } from "./after-order.js?v=20261222-pay1";
+import { afterOrder } from "./after-order.js?v=20261222-pickup1";
+import { pickupDates, pickupNote, pickupSlots, pickupText } from "./pickup.js?v=20261222-pickup1";
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
@@ -356,7 +357,7 @@ function shipOptions() {
   if (settings.enable711 !== false) rows.push({ id: "7-11", label: "7-11 店到店", fee: int(settings.shippingFee711 ?? SF.fee711), free: int(SF.free711), field: "store" });
   if (settings.enableFamily) rows.push({ id: "family", label: "全家店到店", fee: int(settings.shippingFeeFamily ?? SF.fee711), free: int(SF.free711), field: "store" });
   if (SF.enableHome) rows.push({ id: "home", label: "宅配", fee: int(SF.homeFee), free: int(SF.freeHome), field: "address", confirmFee: !int(SF.homeFee) });
-  if (settings.enablePickup) rows.push({ id: "pickup", label: "工作室自取", fee: 0, free: 0, field: "none" });
+  if (settings.enablePickup) rows.push({ id: "pickup", label: "工作室自取", fee: 0, free: 0, field: "pickup" });
   return rows.length ? rows : [{ id: "7-11", label: "7-11 店到店", fee: 60, free: 1380, field: "store" }];
 }
 const currentShip = () => { const id = document.querySelector("input[name=ship]:checked")?.value; return shipOptions().find((o) => o.id === id) || shipOptions()[0]; };
@@ -804,7 +805,7 @@ function renderShip() {
 }
 function renderShipFields() {
   const o = currentShip(), box = $("ship-fields");
-  const keep = { store: $("f-store")?.value, storeId: $("f-store-id")?.value, addr: $("f-addr")?.value };
+  const keep = { store: $("f-store")?.value, storeId: $("f-store-id")?.value, addr: $("f-addr")?.value, date: $("f-date")?.value, time: $("f-time")?.value };
   const saved = load("77select-profile", {}) || {};
   box.innerHTML = "";
   if (o.field === "store") {
@@ -814,7 +815,17 @@ function renderShipFields() {
   } else if (o.field === "address") {
     box.innerHTML = '<label>收件地址<input id="f-addr" maxlength="170" autocomplete="street-address" required></label>';
     $("f-addr").value = keep.addr ?? saved.addr ?? "";
-  } else if (settings.pickupNote) box.append(el("p", "hint", settings.pickupNote));
+  } else if (o.field === "pickup") {
+    const choice = (id, label, rows, value) => {
+      const l = el("label", null, label), s = el("select"); s.id = id; s.required = true;
+      s.append(new Option("請選擇", ""), ...rows.map(([v, t]) => new Option(t, v)));
+      s.value = rows.some(([v]) => v === value) ? value : "";
+      l.append(s); return l;
+    };
+    const row = el("div", "pickup-row");
+    row.append(choice("f-date", "取貨日期", pickupDates(settings).map((d) => [d.key, d.label]), keep.date), choice("f-time", "取貨時段", pickupSlots(settings).map((t) => [t, t]), keep.time));
+    box.append(row, el("p", "hint", `最快可以選後天。${pickupNote(settings)}`));
+  }
 }
 function renderPay() {
   const o = currentShip(), box = $("pay-options");
@@ -856,7 +867,7 @@ function lineMessage(orderNo, pr, o, fee, info) {
   ];
   return `【77select 網站訂單 ${orderNo}】\n${lines.join("\n")}${gifts.length ? "\n" + gifts.join("\n") : ""}`
     + `${pr.discountTotal ? `\n\n優惠折抵：−${money(pr.discountTotal)}` : "\n"}\n商品小計：${money(pr.total)}\n運費：${fee ? money(fee) : "免運"}\n應付總計：${money(pr.total + fee)}`
-    + `\n付款方式：${info.pay === "pickup_cash" ? "自取付現" : "銀行匯款（匯款後回傳帳號末五碼）"}\n\n姓名：${info.name}\n手機：${info.phone}\n取貨方式：${o.label}${info.storeInfo ? "\n" + (o.field === "address" ? "地址" : "門市") + "：" + info.storeInfo : ""}`;
+    + `\n付款方式：${info.pay === "pickup_cash" ? "自取付現" : "銀行匯款（匯款後回傳帳號末五碼）"}\n\n姓名：${info.name}\n手機：${info.phone}\n取貨方式：${o.label}${info.storeInfo ? "\n" + ({ address: "地址", pickup: "取貨時間" }[o.field] || "門市") + "：" + info.storeInfo : ""}`;
 }
 function taipeiDay() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, "");
@@ -893,10 +904,11 @@ $("checkout-form").addEventListener("submit", async (e) => {
   let storeInfo = "";
   if (o.field === "store") storeInfo = g("f-store") + (g("f-store-id") ? ` (${g("f-store-id")})` : "");
   if (o.field === "address") storeInfo = g("f-addr");
+  if (o.field === "pickup" && (!g("f-date") || !g("f-time"))) { err.textContent = "請選擇取貨日期和時段"; return; }
   if (!cart.length) { err.textContent = "購物車是空的"; return; }
   if (!name || !phone) { err.textContent = "請填寫姓名和手機"; return; }
   if (phone.replace(/\D/g, "").length < 8) { err.textContent = "手機號碼格式好像不對，請再確認一下"; return; }
-  if (o.field !== "none" && !storeInfo.trim()) { err.textContent = o.field === "address" ? "請填寫收件地址" : "請填寫取貨門市名稱"; return; }
+  if (o.field !== "pickup" && !storeInfo.trim()) { err.textContent = o.field === "address" ? "請填寫收件地址" : "請填寫取貨門市名稱"; return; }
   if (!$("checkout-terms").checked) { err.textContent = "請先勾選同意訂購、退換貨與隱私說明"; return; }
   if (!currentUser || currentUser.isAnonymous) { err.textContent = "請先登入會員再送出訂單"; return; }
   err.textContent = "";
@@ -906,6 +918,10 @@ $("checkout-form").addEventListener("submit", async (e) => {
     const before = JSON.stringify(pricing().rows.map((r) => [r.productId, r.variantId, r.qty, r.unitPrice]));
     await refreshCatalog();
     reconcile();
+    if (o.field === "pickup") {
+      storeInfo = pickupText(settings, g("f-date"), g("f-time"));
+      if (!storeInfo) { renderShipFields(); throw new Error("這個取貨時間已經不能選了，請重新選擇取貨日期和時段。"); }
+    }
     const pr = pricing();
     if (JSON.stringify(pr.rows.map((r) => [r.productId, r.variantId, r.qty, r.unitPrice])) !== before) {
       renderSum();
@@ -996,7 +1012,7 @@ function renderOrders() {
     const head = el("div", "ohead"); head.append(el("b", null, `${o.orderNo || o.id}・${fmtDate(o.createdAt)}`), el("span", "ostatus" + (o.status === "cancelled" ? " off" : ""), STATUS[o.status] || o.status || ""));
     const ul = el("ul");
     (o.items || []).forEach((i) => ul.append(el("li", null, `${i.isGift ? "贈品：" : ""}${i.name}${i.capacity ? "（" + i.capacity + "）" : ""} × ${int(i.quantity)}`)));
-    const meta = el("p", "ometa", `總計 ${money(o.total)}・${({ "7-11": "7-11 店到店", family: "全家店到店", home: "宅配", pickup: "工作室自取" })[o.deliveryMethod] || o.deliveryMethod || ""}${o.trackingNumber ? "・物流編號 " + o.trackingNumber : ""}`);
+    const meta = el("p", "ometa", `總計 ${money(o.total)}・${({ "7-11": "7-11 店到店", family: "全家店到店", home: "宅配", pickup: "工作室自取" })[o.deliveryMethod] || o.deliveryMethod || ""}${o.deliveryMethod === "pickup" && o.storeInfo ? "・" + o.storeInfo + " 取貨" : ""}${o.trackingNumber ? "・物流編號 " + o.trackingNumber : ""}`);
     c.append(head, ul, meta);
     const info = afterOrder({ ...o, orderNo: o.orderNo || o.id }, settings);
     if (info.childElementCount) {

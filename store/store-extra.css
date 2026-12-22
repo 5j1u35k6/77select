@@ -113,3 +113,6 @@ img{max-width:100%}
 .ocard details{margin:8px 0}
 .ocard summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--rust-ink);padding:6px 0}
 .ocard .ao-box{background:var(--card)}
+.pickup-row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:8px}
+#checkout-form select{width:100%;min-width:0;font:16px inherit;font-family:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#checkout-form select:focus{outline:2px solid var(--rust-ink);border-color:transparent}
