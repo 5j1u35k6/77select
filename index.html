@@ -17,7 +17,7 @@
 <link rel="preload" as="image" href="./store/img/hero-photo.webp" imagesrcset="./store/img/hero-photo-720.webp 450w, ./store/img/hero-photo.webp 900w" imagesizes="(min-width:760px) 62vh, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="./store/store.css?v=20261210-credit1">
 <link rel="stylesheet" href="./skin-quiz.css?v=20261201-quiz5">
-<link rel="stylesheet" href="./store/store-extra.css?v=20261208-rwd1">
+<link rel="stylesheet" href="./store/store-extra.css?v=20261222-pay1">
 </head>
 <body class="is-home select-store">
 <div class="motto" id="motto">找到適合自己的保養，比買很多更重要</div>
@@ -134,7 +134,7 @@
     <ol class="how">
       <li><b>加入購物車</b>選好規格和數量，順便挑贈品</li>
       <li><b>登入填資料</b>用 LINE 登入，填姓名、手機、取貨門市</li>
-      <li><b>送出訂單</b>77 收到後會在 LINE 回覆匯款帳號</li>
+      <li><b>送出訂單</b>畫面會顯示匯款帳號和該筆金額的 QR Code</li>
       <li><b>匯款出貨</b>匯款後回傳帳號末五碼，77 就會出貨</li>
     </ol>
   </section>
@@ -184,7 +184,7 @@
     <ul class="perks" id="perks">
       <li><b>店到店免運</b><span id="perk-ship">滿 NT$1,380 就免運（未滿運費 NT$60）</span></li>
       <li><b>買正裝送贈品</b>每買 1 瓶正裝得 1 點（組合、試用不計），點數限當次訂單在購物車選完</li>
-      <li><b>付款方式</b>銀行匯款，77 會在 LINE 提供帳號</li>
+      <li><b>付款方式</b>銀行匯款，送出訂單後顯示帳號與 QR Code</li>
     </ul>
     <p class="line-note">有問題想先問？<a href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener">LINE 問 77</a>・<a href="#ask">留言問 77</a></p>
 
@@ -244,6 +244,7 @@
     <div id="step2" hidden>
       <h2>訂單已送出 ✓</h2>
       <p class="hint" id="done-hint"></p>
+      <div id="done-info"></div>
       <pre class="preview" id="preview"></pre>
       <a class="line-btn" id="send" href="#" target="_blank" rel="noopener">用 LINE 傳給 77（更快確認）</a>
       <button class="ghost" type="button" id="copy">複製訂單內容</button>
@@ -260,6 +261,6 @@
 </div>
 
 <script src="./skin-quiz.js?v=20261201-quiz5" defer></script>
-<script type="module" src="./store/store.js?v=20261209-line2"></script>
+<script type="module" src="./store/store.js?v=20261222-pay1"></script>
 </body>
 </html>

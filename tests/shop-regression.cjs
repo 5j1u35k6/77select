@@ -32,6 +32,16 @@ async function unitTests() {
     assert.ok(html.indexOf('data-member-trigger') < html.indexOf('id="cart-open"'), `${file}: member button sits left of the cart`);
   }
   assert.match(read('store/store.js'), /\.id = "checkout-open"/, 'member login intercepts #checkout-open');
+  const after = await import(`data:text/javascript;base64,${Buffer.from(read('store/after-order.js')).toString('base64')}`);
+  assert.equal(after.twqrPayload(1440, after.transferBank({})), 'TWQRP://700NTTransfer/158/02/V1?D1=144000&D5=700&D6=0000211790725657&D10=901', 'transfer QR carries the order total and the shop account');
+  assert.deepEqual(after.transferBank({ transferBankCode: '812', transferBankName: '台新', transferBankAccount: '1234-5678' }), { code: '812', name: '台新', account: '1234-5678' });
+  assert.equal(after.transferBank({ transferBankCode: '812' }), after.DEFAULT_BANK, 'a bank code without an account is ignored');
+  const placed = { paymentMethod: 'transfer', deliveryMethod: 'pickup', status: 'pending', total: 1440 };
+  assert.ok(after.showsTransfer(placed) && after.showsPickup(placed), 'pickup paid by transfer shows both');
+  assert.ok(!after.showsTransfer({ ...placed, paymentMethod: 'pickup_cash' }), 'cash on pickup has no transfer QR');
+  assert.ok(!after.showsPickup({ ...placed, deliveryMethod: '7-11' }), 'store delivery has no pickup time');
+  assert.ok(!after.showsTransfer({ ...placed, status: 'cancelled' }) && !after.showsPickup({ ...placed, status: 'cancelled' }), 'cancelled orders show neither');
+  assert.ok(after.feePending({ deliveryMethod: 'home', shippingFee: 0, note: '宅配運費待 77 確認' }), 'no QR before the shipping fee is final');
   const pricing = await import(`data:text/javascript;base64,${Buffer.from(read('store/pricing.js')).toString('base64')}`);
   const trialVariant = { priceTWD: 380, bulkMinQty: 2, bulkPriceTWD: 250 };
   assert.equal(pricing.unitPriceTWD(trialVariant, 1), 380);

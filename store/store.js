@@ -7,8 +7,9 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, wh
 import { getPublicFirebase } from "../assets/public-firebase.js?v=20261026-audit1";
 import { firebaseConfig } from "../assets/firebase-config.js?v=20261026-audit1";
 import { DETAILS } from "./details.js?v=20261201-store1";
-import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261208-rwd1";
+import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261222-pay1";
 import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261208-rwd1";
+import { afterOrder } from "./after-order.js?v=20261222-pay1";
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
@@ -818,9 +819,9 @@ function renderShipFields() {
 function renderPay() {
   const o = currentShip(), box = $("pay-options");
   const opts = [];
-  if (settings.enableTransfer !== false) opts.push(["transfer", "銀行匯款（77 會提供帳號）"]);
+  if (settings.enableTransfer !== false) opts.push(["transfer", "銀行匯款（送出後顯示 QR Code）"]);
   if (o.id === "pickup" && settings.enableCashPickup) opts.push(["pickup_cash", "自取時付現"]);
-  if (!opts.length) opts.push(["transfer", "銀行匯款（77 會提供帳號）"]);
+  if (!opts.length) opts.push(["transfer", "銀行匯款（送出後顯示 QR Code）"]);
   const prev = document.querySelector("input[name=pay]:checked")?.value;
   box.innerHTML = "";
   opts.forEach(([id, label], i) => {
@@ -952,7 +953,8 @@ $("checkout-form").addEventListener("submit", async (e) => {
     const msg = lineMessage(orderNo, pr, o, fee, { name, phone, pay, storeInfo });
     cart = []; pick = {}; saveCart(); store(GIFT_KEY, pick);
     $("done-hint").innerHTML = "";
-    $("done-hint").append(`訂單編號 `, el("b", null, orderNo), `，77 收到後會在 LINE 回覆匯款帳號。想更快確認，可以按下方按鈕用 LINE 把訂單傳給 77；之後在「會員 → 我的訂單」可以看到出貨進度。`);
+    $("done-hint").append(`訂單編號 `, el("b", null, orderNo), `，77 會再用 LINE 通知你訂單進度。想更快確認，可以按下方按鈕用 LINE 把訂單傳給 77；之後在「會員 → 我的訂單」可以看到出貨進度。`);
+    $("done-info").replaceChildren(afterOrder({ ...data, orderNo }, settings));
     $("preview").textContent = msg;
     $("send").href = "https://line.me/R/oaMessage/" + encodeURIComponent(SF.lineId || "@517qsogs") + "/?" + encodeURIComponent(msg);
     $("copy").textContent = "複製訂單內容";
@@ -977,6 +979,7 @@ async function dispatchNotify(orderId) {
 /* ---------------- orders & messages ---------------- */
 const STATUS = { pending: "待接單", confirmed: "已接單", packing: "處理中", ready: "已準備完成・待取貨", shipped: "已出貨", completed: "已完成", cancelled: "已取消" };
 let orders = [], messages = [], ordersReady = false;
+const openInfo = new Set(); // 訂單更新重畫時，保留客人展開的匯款／取貨說明
 function fmtDate(v) {
   const ms = v?.toMillis?.() ?? (typeof v === "string" ? Date.parse(v) : 0);
   if (!ms) return "";
@@ -995,6 +998,14 @@ function renderOrders() {
     (o.items || []).forEach((i) => ul.append(el("li", null, `${i.isGift ? "贈品：" : ""}${i.name}${i.capacity ? "（" + i.capacity + "）" : ""} × ${int(i.quantity)}`)));
     const meta = el("p", "ometa", `總計 ${money(o.total)}・${({ "7-11": "7-11 店到店", family: "全家店到店", home: "宅配", pickup: "工作室自取" })[o.deliveryMethod] || o.deliveryMethod || ""}${o.trackingNumber ? "・物流編號 " + o.trackingNumber : ""}`);
     c.append(head, ul, meta);
+    const info = afterOrder({ ...o, orderNo: o.orderNo || o.id }, settings);
+    if (info.childElementCount) {
+      const more = el("details"), id = o.id;
+      more.open = openInfo.has(id);
+      more.addEventListener("toggle", () => { if (more.open) openInfo.add(id); else openInfo.delete(id); });
+      more.append(el("summary", null, [info.querySelector(".ao-transfer") ? "匯款資訊" : "", info.querySelector(".ao-pickup") ? "取貨說明" : ""].filter(Boolean).join("與")), info);
+      c.append(more);
+    }
     if (o.status === "cancelled" && o.cancellationReason) c.append(el("p", "ometa", "取消原因：" + o.cancellationReason));
     const again = el("button", "ghost", "再買一次"); again.type = "button";
     again.addEventListener("click", () => { (o.items || []).filter((i) => !i.isGift).forEach((i) => add(i.productId, i.variantId, int(i.quantity))); step(0); });
