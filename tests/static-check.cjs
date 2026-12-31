@@ -57,8 +57,8 @@ for (const page of ['index.html', 'admin.html', 'policies.html', 'line-auth/inde
 // 商品圖片以 IMG("name") 組出路徑，另外檢查 catalog 用到的圖都存在。
 const catalog = fs.readFileSync(path.join(root, 'store/catalog.js'), 'utf8');
 for (const m of catalog.matchAll(/IMG\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(root, 'store/img', m[1] + '.webp')), `store/img/${m[1]}.webp`);
-// 只允許這幾種指向 77waxing 或舊網址的字串：換網域前的舊網址轉換、隱私頁的官網連結。
-const allowed = [/OLD_SITES = \[/, /官方網站：<a href="https:\/\/77studio\.win\/">/];
+// 只允許這幾種指向 77waxing 或舊網址的字串：換網域前的舊網址轉換、隱私頁的官網連結、上線蓋板去 77Studio 的按鈕。
+const allowed = [/OLD_SITES = \[/, /官方網站：<a href="https:\/\/77studio\.win\/">/, /launch-cover\.js\?v=[^>]* data-other="https:\/\/77studio\.win\/"/];
 for (const f of files.filter((x) => /\.(js|css|html)$/.test(x) && !x.includes(`${path.sep}tests${path.sep}`))) {
   fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     if (/77-waxing-site|77studio\.win|5j1u35k6\.github\.io/.test(line) && !allowed.some((re) => re.test(line))) assert.fail(`${path.relative(root, f)}:${i + 1} still points at the 77waxing site: ${line.trim().slice(0, 120)}`);
