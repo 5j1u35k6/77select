@@ -13,8 +13,8 @@
 
 ## 登入與通知（2026-12-09 起）
 
-- 只用 LINE 登入：前台會員、商店後台（`admin.js` + `admin-line-login.js`）、前台編輯（`?edit` 會請管理員先到後台用 LINE 登入）。不得再加 Email、Google、WhatsApp 登入或 Email 欄位。
-- 後台權限仍看 Firestore `admins/{uid}`；LINE 登入後若沒有權限，畫面會顯示 UID，由店主在 Firebase Console 新增。
+- 前台會員只用 LINE 登入；商店後台與前台編輯（`?edit`）用帳號密碼登入（店家 2026-12-31）。不得再加 Email、Google、WhatsApp 登入或 Email 欄位。
+- 後台登入與「管理員」頁在 `admin-accounts.js`，與 77waxing 的 `assets/admin-accounts.js` 內容相同，改一邊要同步；後端是 77-waxing-site 的 `apps-script/AdminAccounts.gs`，帳號兩個後台共用。`admin-line-login.js` 只給還沒設定帳號的現有管理員確認身分。
 - 結帳與留言不再收 Email；訂單通知只走 LINE 官方帳號（Apps Script `LineNotify.gs`），網址存在 `shopSettings/public.appsScriptUrl`。
 
 ## 前台

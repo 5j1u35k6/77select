@@ -1180,7 +1180,7 @@ route();
 const wantEdit = new URLSearchParams(location.search).has("edit") || sessionStorage.getItem("77select-edit") === "1";
 if (wantEdit) {
   try { sessionStorage.setItem("77select-edit", "1"); } catch { /* private mode */ }
-  import("./store-edit.js?v=20261231-domain").then((m) => m.start({
+  import("./store-edit.js?v=20261231-account").then((m) => m.start({
     get SF() { return SF; }, get settings() { return settings; }, get catalog() { return catalog; }, get product() { return P; },
     defaults: { FAQ, REVIEWS, REVIEW_PHOTOS, STARS },
     setEditing(on) { editing = on; },

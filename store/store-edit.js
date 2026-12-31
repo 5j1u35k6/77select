@@ -5,6 +5,7 @@
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { deleteDoc, doc, getDoc, getFirestore, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { ACCESS_NOTICE, adminAccess } from "../admin-accounts.js?v=20261231-account";
 import { firebaseConfig } from "../assets/firebase-config.js?v=20261026-audit1";
 
 // 跟後台共用同一個 Firebase app 名稱：在後台登入過，前台編輯就不用再登入一次（同網域共用登入狀態）。
@@ -65,9 +66,9 @@ function buildBar() {
   saveBtn = el("button", "ed-primary", "儲存變更"); saveBtn.type = "button"; saveBtn.disabled = true;
   discardBtn = el("button", null, "放棄修改"); discardBtn.type = "button"; discardBtn.disabled = true;
   const exit = el("button", null, "離開編輯"); exit.type = "button";
-  // 管理員一律到後台用 LINE 登入；前台編輯與後台共用同一個登入狀態，登入後回到這頁重新整理即可。
+  // 管理員一律到後台用帳號密碼登入；前台編輯與後台共用同一個登入狀態，登入後回到這頁重新整理即可。
   loginForm = el("div", "ed-login"); loginForm.hidden = true;
-  const toAdmin = el("a", null, "到後台用 LINE 登入"); toAdmin.href = ADMIN_URL; toAdmin.target = "_blank"; toAdmin.rel = "noopener";
+  const toAdmin = el("a", null, "到後台登入"); toAdmin.href = ADMIN_URL; toAdmin.target = "_blank"; toAdmin.rel = "noopener";
   loginForm.append(toAdmin);
   bar.append(el("b", null, "前台編輯"), msg, discardBtn, saveBtn, exit, loginForm);
   document.body.append(bar);
@@ -447,13 +448,18 @@ export async function start(storeApi) {
     if (!user || user.isAnonymous) {
       if (on) location.reload();
       loginForm.hidden = false;
-      say("請先到後台用管理員的 LINE 帳號登入，登入後回到這頁重新整理，就能直接在這個畫面修改。");
+      say("請先到後台用帳號密碼登入，登入後回到這頁重新整理，就能直接在這個畫面修改。");
       return;
     }
-    const ok = await getDoc(doc(db, "admins", user.uid)).then((s) => s.exists()).catch(() => false);
-    if (!ok) {
+    const access = await adminAccess(db, user);
+    if (access === "setup") {
+      loginForm.hidden = false;
+      say("請先到後台用帳號密碼登入，登入後回到這頁重新整理。");
+      return;
+    }
+    if (access !== "ok") {
       loginForm.hidden = true;
-      say("這個帳號沒有管理權限。");
+      say(ACCESS_NOTICE[access]);
       const out = el("button", null, "換帳號"); out.type = "button"; out.addEventListener("click", () => signOut(auth)); msg.append(" ", out);
       return;
     }
