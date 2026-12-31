@@ -4,6 +4,7 @@ import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, s
 import { addDoc, collection, deleteDoc, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfig } from "./assets/firebase-config.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261231-domain";
+import { ACCESS_NOTICE, adminAccess, mountAdminAccounts, mountAdminLogin, mountAdminSetup } from "./admin-accounts.js?v=20261231-account";
 import { allProducts, catalogCategories, catalogCategory, categoryFromCollectionKey, filterProducts, seriesSlogan } from "./series.js?v=20261124-series1";
 import { bindHomepageReviewEditor, homepageReviewMarkup, normalizeReviewImages, reviewImageDocumentId } from "./admin-home-reviews.js?v=20261125-review1";
 import { transferBank } from "./store/after-order.js?v=20261222-pickup1";
@@ -138,11 +139,6 @@ function cleanupListeners() {
   listeners.forEach((unsubscribe) => unsubscribe?.());
   listeners = [];
 }
-async function isAdmin(user) {
-  if (!user || user.isAnonymous) return false;
-  const snap = await getDoc(doc(db, "admins", user.uid)).catch(() => null);
-  return Boolean(snap?.exists());
-}
 async function audit(action, targetId = "", detail = "") {
   if (!currentUser) return;
   addDoc(collection(db, "shopAuditLogs"), {
@@ -172,32 +168,26 @@ async function dispatchShopNotify(orderId) {
 }
 
 function loginMarkup() {
-  return `<main class="admin-login"><section class="admin-login-card"><div class="select-login-brand select-brand-lockup"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></div><h1>77select 產品訂購後台</h1><div id="login-form"><button class="primary-btn" style="width:100%;margin-top:18px" type="button" id="line-login">使用 LINE 登入</button><div id="login-message" class="login-message"></div></div><p class="order-date">請使用商店管理員的 LINE 帳號登入。</p></section></main>`;
+  return `<main class="admin-login"><section class="admin-login-card"><div class="select-login-brand select-brand-lockup"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></div><h1>77select 產品訂購後台</h1><div id="login-form"></div></section></main>`;
 }
 function shellMarkup() {
-  return `<div class="admin-shell"><aside class="admin-side"><a class="shop-brand select-brand-lockup" href="${STOREFRONT_URL}" target="_blank" rel="noopener" aria-label="77select 商店首頁"><img src="./77select-wordmark.svg?v=20261125-brand1#inverse" alt="77select" width="222" height="64"></a><nav class="admin-nav"><button data-view="dashboard">總覽</button><button data-view="homepage">首頁</button><button data-view="products">商品</button><button data-view="orders">訂單</button><button data-view="messages">顧客問答</button><button data-view="settings">商店設定</button></nav></aside><main class="admin-main"><div class="admin-top"><div><span class="eyebrow">PRODUCT ORDER</span><h1 id="admin-title">產品訂購後台</h1></div><div style="text-align:right"><div class="live-dot">● 即時同步</div><button id="logout" class="mini-btn" type="button">登出</button></div></div><div id="admin-message" class="admin-message" role="status"></div><section id="admin-view"></section></main></div>`;
+  return `<div class="admin-shell"><aside class="admin-side"><a class="shop-brand select-brand-lockup" href="${STOREFRONT_URL}" target="_blank" rel="noopener" aria-label="77select 商店首頁"><img src="./77select-wordmark.svg?v=20261125-brand1#inverse" alt="77select" width="222" height="64"></a><nav class="admin-nav"><button data-view="dashboard">總覽</button><button data-view="homepage">首頁</button><button data-view="products">商品</button><button data-view="orders">訂單</button><button data-view="messages">顧客問答</button><button data-view="settings">商店設定</button><button data-view="admins">管理員</button></nav></aside><main class="admin-main"><div class="admin-top"><div><span class="eyebrow">PRODUCT ORDER</span><h1 id="admin-title">產品訂購後台</h1></div><div style="text-align:right"><div class="live-dot">● 即時同步</div><button id="logout" class="mini-btn" type="button">登出</button></div></div><div id="admin-message" class="admin-message" role="status"></div><section id="admin-view"></section></main></div>`;
 }
 let loginNotice = "";
 const lineCallback = consumeAdminLineCallback(auth).then((result) => {
-  if (result?.error) loginNotice = "LINE 登入未完成，請再試一次。";
+  if (result?.error) loginNotice = "LINE 確認未完成，請再試一次。";
   return result;
 });
 async function renderLogin() {
   cleanupListeners();
   $("#admin-app").innerHTML = loginMarkup();
-  $("#login-message").textContent = loginNotice;
-  $("#line-login").onclick = async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    $("#login-message").textContent = "正在前往 LINE 登入…";
-    try {
-      await startAdminLineLogin();
-    } catch (error) {
-      console.error(error);
-      $("#login-message").textContent = "LINE 登入暫時無法使用，請稍後再試。";
-      button.disabled = false;
-    }
-  };
+  mountAdminLogin($("#login-form"), { auth, notice: loginNotice, button: "primary-btn", onLineSetup: startAdminLineLogin });
+}
+// 現有管理員（之前用 LINE 登入）第一次設定帳號密碼。
+function renderSetup() {
+  cleanupListeners();
+  $("#admin-app").innerHTML = loginMarkup();
+  mountAdminSetup($("#login-form"), { auth, button: "primary-btn", onCancel: () => signOut(auth) });
 }
 function mountAdmin() {
   cleanupListeners();
@@ -223,7 +213,7 @@ function showView(view) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  const titles = { dashboard: "營運總覽", homepage: "首頁編輯", products: "商品管理", orders: "訂單管理", messages: "顧客問答", settings: "商店設定" };
+  const titles = { dashboard: "營運總覽", homepage: "首頁編輯", products: "商品管理", orders: "訂單管理", messages: "顧客問答", settings: "商店設定", admins: "管理員" };
   $("#admin-title").textContent = titles[view] || "產品訂購後台";
   if (view === "dashboard") renderDashboard();
   else if (view === "homepage") renderHomepage();
@@ -231,6 +221,7 @@ function showView(view) {
   else if (view === "orders") renderOrders();
   else if (view === "messages") renderMessages();
   else if (view === "settings") renderSettings();
+  else if (view === "admins") renderAdmins();
 }
 let renderQueued = false;
 function scheduleRerender() {
@@ -240,7 +231,7 @@ function scheduleRerender() {
 }
 function rerender() {
   if (!$("#admin-view")) return;
-  if ($("#promotion-form") || $("#product-form") || $(".sf-view") || homepageIsEditing()) return;
+  if ($("#promotion-form") || $("#product-form") || $(".sf-view") || $(".admin-accounts") || homepageIsEditing()) return;
   showView(currentView);
 }
 function homepageIsEditing() {
@@ -906,6 +897,10 @@ function renderSettings() {
   $("#admin-view").innerHTML = `<form id="settings-form" class="panel"><div class="settings-grid"><div class="field"><label>商店名稱</label><input id="s-store" value="${esc(settings.storeName)}"></div><label class="check-line"><input id="s-pickup" type="checkbox" ${settings.enablePickup ? "checked" : ""}><span>工作室自取</span></label><label class="check-line"><input id="s-cash" type="checkbox" ${settings.enableCashPickup ? "checked" : ""}><span>自取付款</span></label><label class="check-line"><input id="s-711" type="checkbox" ${settings.enable711 ? "checked" : ""}><span>7-11 店到店</span></label><div class="field"><label>7-11 運費</label><input id="s-fee711" type="number" min="0" value="${Number(settings.shippingFee711 || 0)}"></div><label class="check-line"><input id="s-family" type="checkbox" ${settings.enableFamily ? "checked" : ""}><span>全家店到店</span></label><div class="field"><label>全家運費</label><input id="s-feefamily" type="number" min="0" value="${Number(settings.shippingFeeFamily || 0)}"></div><label class="check-line"><input id="s-transfer" type="checkbox" ${settings.enableTransfer ? "checked" : ""}><span>銀行轉帳</span></label><div></div><div class="field wide"><label>自取時段（用逗號分隔，顧客最快可以選下單後第 2 天）</label><textarea id="s-pickup-slots" rows="2">${esc(pickupSlots(settings).join(", "))}</textarea></div><div class="field wide"><label>不開放自取的星期</label><div class="admin-actions">${WEEKDAYS.map((d, i) => `<label style="display:flex;align-items:center;gap:6px;margin-right:12px"><input type="checkbox" style="width:auto;min-height:0;margin:0" data-pickup-closed="${i}" ${closedDays(settings).includes(i) ? "checked" : ""}><span>${d}</span></label>`).join("")}</div></div><div class="field wide"><label>自取說明</label><textarea id="s-pickup-note" rows="2">${esc(pickupNote(settings))}</textarea></div><div class="field"><label>匯款銀行代碼（3 碼）</label><input id="s-bank-code" inputmode="numeric" maxlength="3" value="${esc(transferBank(settings).code)}"></div><div class="field"><label>匯款銀行名稱</label><input id="s-bank-name" maxlength="30" value="${esc(transferBank(settings).name)}"></div><div class="field wide"><label>匯款帳號（客人下單後的 QR Code 會轉到這裡）</label><input id="s-bank-account" inputmode="numeric" maxlength="30" value="${esc(transferBank(settings).account)}"></div><div class="field wide"><label>LINE 通知服務網址（Apps Script）</label><input id="s-notify-url" type="url" value="${esc(settings.appsScriptUrl || DEFAULT_NOTIFY_URL)}"></div></div><button class="primary-btn" style="margin-top:18px" type="submit">儲存商店設定</button></form>`;
   $("#settings-form").onsubmit = saveSettings;
 }
+function renderAdmins() {
+  $("#admin-view").innerHTML = '<div class="panel" data-admin-accounts></div>';
+  mountAdminAccounts($("[data-admin-accounts]"), { auth, button: "primary-btn", smallButton: "mini-btn" });
+}
 async function saveSettings(event) {
   event.preventDefault();
   const data = {
@@ -949,15 +944,17 @@ onAuthStateChanged(auth, async (user) => {
   addingProduct = false;
   filteredOrderCache = [];
   $("#admin-app").innerHTML = '<p class="admin-login" role="status">正在確認商店後台登入狀態…</p>';
-  const allowed = user && await isAdmin(user);
+  const access = user && !user.isAnonymous ? await adminAccess(db, user) : "";
   if (version !== authVersion || auth.currentUser?.uid !== user?.uid) return;
-  if (allowed) {
+  if (access === "ok") {
     currentUser = user;
     mountAdmin();
+  } else if (access === "setup") {
+    renderSetup();
   } else {
-    currentUser = null;
-    if (user && !user.isAnonymous) loginNotice = `這個 LINE 帳號還沒有商店後台權限。請在 Firebase Console 的 Firestore「admins」集合新增文件 ID：${user.uid}`;
-    if (user) await signOut(auth).catch(() => {});
+    if (access) loginNotice = ACCESS_NOTICE[access];
+    // 只是連不上時不登出，重新整理就能繼續。
+    if (user && access !== "error") await signOut(auth).catch(() => {});
     await lineCallback;
     if (version !== authVersion) return;
     renderLogin();

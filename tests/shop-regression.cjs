@@ -83,11 +83,11 @@ async function unitTests() {
   const privateRoot = { innerHTML:'private order data' }, user = {uid:'A'};
   const identity = vm.createContext({ auth:{currentUser:user}, authVersion:0, currentUser:user,products:[],orders:[],messages:[],filteredOrderCache:[],
     $:()=>privateRoot,cleanupListeners(){},onAuthStateChanged:(_auth,callback)=>{authCallback=callback},
-    isAdmin:()=>new Promise(resolve=>permissionResolve=resolve),mountAdmin:()=>mounted++,renderLogin:()=>{privateRoot.innerHTML='login'},signOut:async()=>{},lineCallback:Promise.resolve(null),loginNotice:'' });
+    db:{},ACCESS_NOTICE:{},renderSetup(){},adminAccess:()=>new Promise(resolve=>permissionResolve=resolve),mountAdmin:()=>mounted++,renderLogin:()=>{privateRoot.innerHTML='login'},signOut:async()=>{},lineCallback:Promise.resolve(null),loginNotice:'' });
   vm.runInContext(part('admin.js','onAuthStateChanged(auth, async (user)','document.addEventListener("input"'),identity);
   const oldPermission=authCallback(user);
   assert.doesNotMatch(privateRoot.innerHTML,/private order data/,'switching account hides private UI before checking permissions');
-  identity.auth.currentUser=null;await authCallback(null);permissionResolve(true);await oldPermission;assert.equal(mounted,0);
+  identity.auth.currentUser=null;await authCallback(null);permissionResolve('ok');await oldPermission;assert.equal(mounted,0);
   const pendingImages=new Map(),normalized=[];
   const input={addEventListener(){}},field={classList:{add(){}},querySelector:selector=>selector==='#p-image-file'?input:{style:{}},innerHTML:''};
   const original={dataset:{},value:'',isConnected:true,closest:()=>field},formNode={dataset:{variantEnhanced:'1'},isConnected:true};
