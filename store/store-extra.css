@@ -12,6 +12,17 @@ nav .nav-ico.on{color:var(--rust-ink)}
   .nav-member{padding:6px 10px;font-size:12px;max-width:88px}
   nav .nav-ico{width:38px}
 }
+/* 頁首文字一律單行：放不下時由會員名稱縮短，不讓選單斷行 */
+header.h3 .brand{flex:none}
+header.h3 nav{min-width:0;flex-wrap:nowrap}
+header.h3 nav a,header.h3 .brand b{white-space:nowrap}
+header.h3 nav a,header.h3 .cart-btn{flex:none}
+.nav-member{min-width:0}
+@media(max-width:460px){
+  header.h3 .brand{gap:7px}
+  header.h3 .brand b{font-size:15px;letter-spacing:.04em}
+  header.h3 nav a:not(.nav-ico){padding:10px 5px;font-size:12px}
+}
 @media(max-width:380px){header.h3 .brand b{display:none}}
 .grid-loading{grid-column:1/-1;color:var(--soft);margin:0}
 .var em.soldout{display:block;font-style:normal;font-size:12px;color:#c0392b}
