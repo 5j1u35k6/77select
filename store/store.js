@@ -1,7 +1,7 @@
 // 77select 新版前台（2026-12 改版）。
 // 版面來自新版設計；商品價格／庫存／上下架、訂單、留言、會員都沿用原本的 Firebase 後台。
-import "../assets/member-auth.js?v=20261231-domain";
-import "../assets/member-auth-popup-fix.js?v=20261231-domain";
+import "../assets/member-auth.js?v=20261231-fullname";
+import "../assets/member-auth-popup-fix.js?v=20261231-fullname";
 import { onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { getPublicFirebase } from "../assets/public-firebase.js?v=20261026-audit1";
