@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="./store/store.css?v=20261210-credit1">
 <link rel="stylesheet" href="./skin-quiz.css?v=20261201-quiz5">
 <link rel="stylesheet" href="./store/store-extra.css?v=20261231-nav1">
-<link rel="stylesheet" href="./store/launch-cover.css?v=20261231-1">
+<link rel="stylesheet" href="./store/launch-cover.css?v=20261231-2">
 </head>
 <body class="is-home select-store">
-<script src="./store/launch-cover.js?v=20261231-1" data-site="select" data-other="https://77studio.win/" data-girl="./store/img/launch-77.svg?v=20261231-1"></script>
+<script src="./store/launch-cover.js?v=20261231-2" data-site="select" data-other="https://77studio.win/" data-girl="./store/img/launch-77.webp?v=20261231-2"></script>
 <div class="motto" id="motto">找到適合自己的保養，比買很多更重要</div>
 <header class="h3 shop-nav">
   <a class="brand" href="#home" aria-label="77select 首頁"><span class="mark" aria-hidden="true"></span><b>77select</b></a>
