@@ -8,10 +8,10 @@ import { DETAILS } from "./store/details.js?v=20261201-store1";
 import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261208-rwd1";
 
 const APP = "77waxing-shop-admin";
-const SITE = "https://5j1u35k6.github.io/77select/";
-// 77select 獨立成自己的網站之前存進資料庫的圖片網址。
-const OLD_SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
-const EDIT_URL = "https://5j1u35k6.github.io/77select/?edit";
+const SITE = "https://77select.win/";
+// 換成 77select.win 之前存進資料庫的圖片網址。
+const OLD_SITES = ["https://5j1u35k6.github.io/77-waxing-site/shop/", "https://5j1u35k6.github.io/77select/"];
+const EDIT_URL = "https://77select.win/?edit";
 let auth, db, products = [], shop = {}, active = false, editing = "", unsubs = [], authVersion = 0, dirty = false;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -274,7 +274,7 @@ function editorView(p) {
   slide = Math.min(slide, Math.max(0, imgs.length - 1));
   const tags = Array.isArray(s.tags) && s.tags.length ? s.tags : def.tags || [];
   return `<div class="sfv-edit" data-id="${esc(p.id)}">
-    <div class="sfv-crumb"><button type="button" class="sfv-back" data-back>← 全部商品</button><span>${esc(nameOf(p))}</span><a href="https://5j1u35k6.github.io/77select/?edit#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台直接改文字 ↗</a></div>
+    <div class="sfv-crumb"><button type="button" class="sfv-back" data-back>← 全部商品</button><span>${esc(nameOf(p))}</span><a href="https://77select.win/?edit#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台直接改文字 ↗</a></div>
     <div class="sfv-wrap">
       <div class="sfv-left">
         <div class="sfv-stage">${imgs.length ? `<img src="${esc(imgs[slide])}" alt="">` : `<i>還沒有圖片</i>`}
@@ -785,11 +785,11 @@ async function migrateBundleParts() {
     if (complete) await setDoc(doc(db, "shopSettings", "public"), { storefront: { migrations: { bundleParts: true } } }, { merge: true });
   } catch (error) { console.error("bundle parts migration", error); }
 }
-// 一次性：77select 搬到自己的網站，資料庫裡的舊圖片網址改成新網址。
+// 一次性：77select 換成自己的網域，資料庫裡的舊圖片網址改成新網址。
 async function migrateSiteMove() {
-  if (sf().migrations?.siteMove) return;
-  const fix = (v) => JSON.parse(JSON.stringify(v ?? null).split(OLD_SITE).join(SITE));
-  const has = (v) => JSON.stringify(v ?? null).includes(OLD_SITE);
+  if (sf().migrations?.domainMove) return;
+  const fix = (v) => JSON.parse(OLD_SITES.reduce((text, site) => text.split(site).join(SITE), JSON.stringify(v ?? null)));
+  const has = (v) => OLD_SITES.some((site) => JSON.stringify(v ?? null).includes(site));
   try {
     for (const p of products) {
       if (!has([p.media, p.imageUrl, p.store])) continue;
@@ -808,7 +808,7 @@ async function migrateSiteMove() {
       const d = snap.exists() ? snap.data() : {};
       const patch = {};
       for (const key of ["storefront", "homeContent"]) if (has(d[key])) patch[key] = fix(d[key]);
-      tx.set(ref, { ...patch, storefront: { ...(patch.storefront || d.storefront || {}), migrations: { ...(d.storefront?.migrations || {}), siteMove: true } } }, { merge: true });
+      tx.set(ref, { ...patch, storefront: { ...(patch.storefront || d.storefront || {}), migrations: { ...(d.storefront?.migrations || {}), siteMove: true, domainMove: true } } }, { merge: true });
     });
   } catch (error) { console.error("site move migration", error); }
 }

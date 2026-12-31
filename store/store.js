@@ -1,7 +1,7 @@
 // 77select 新版前台（2026-12 改版）。
 // 版面來自新版設計；商品價格／庫存／上下架、訂單、留言、會員都沿用原本的 Firebase 後台。
-import "../assets/member-auth.js?v=20261209-line";
-import "../assets/member-auth-popup-fix.js?v=20261209-line";
+import "../assets/member-auth.js?v=20261231-domain";
+import "../assets/member-auth-popup-fix.js?v=20261231-domain";
 import { onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { getPublicFirebase } from "../assets/public-firebase.js?v=20261026-audit1";
@@ -16,7 +16,7 @@ const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const DB_URL = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
-const OLD_SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
+const OLD_SITES = ["https://5j1u35k6.github.io/77-waxing-site/shop/", "https://5j1u35k6.github.io/77select/"];
 const PRODUCT_FIELDS = ["name", "active", "variants", "store", "sortOrder", "category", "description", "precautions", "spec", "price", "stock"];
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +67,7 @@ async function fetchJson(url, options = {}) {
   try {
     const res = await fetch(url, { credentials: "omit", cache: "no-store", signal: controller.signal, ...options });
     // 搬家前存進資料庫的舊圖片網址改成 77select 自己的相對路徑。
-    return res.ok ? JSON.parse((await res.text()).split(OLD_SITE).join("")) : null;
+    return res.ok ? JSON.parse(OLD_SITES.reduce((text, site) => text.split(site).join(""), await res.text())) : null;
   } catch { return null; } finally { clearTimeout(timer); }
 }
 async function fetchProducts() {
@@ -1180,7 +1180,7 @@ route();
 const wantEdit = new URLSearchParams(location.search).has("edit") || sessionStorage.getItem("77select-edit") === "1";
 if (wantEdit) {
   try { sessionStorage.setItem("77select-edit", "1"); } catch { /* private mode */ }
-  import("./store-edit.js?v=20261208-rwd1").then((m) => m.start({
+  import("./store-edit.js?v=20261231-domain").then((m) => m.start({
     get SF() { return SF; }, get settings() { return settings; }, get catalog() { return catalog; }, get product() { return P; },
     defaults: { FAQ, REVIEWS, REVIEW_PHOTOS, STARS },
     setEditing(on) { editing = on; },

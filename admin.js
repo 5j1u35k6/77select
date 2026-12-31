@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/fireba
 import { browserLocalPersistence, getAuth, onAuthStateChanged, setPersistence, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, deleteDoc, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfig } from "./assets/firebase-config.js?v=20261026-audit1";
-import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
+import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261231-domain";
 import { allProducts, catalogCategories, catalogCategory, categoryFromCollectionKey, filterProducts, seriesSlogan } from "./series.js?v=20261124-series1";
 import { bindHomepageReviewEditor, homepageReviewMarkup, normalizeReviewImages, reviewImageDocumentId } from "./admin-home-reviews.js?v=20261125-review1";
 import { transferBank } from "./store/after-order.js?v=20261222-pickup1";
@@ -30,7 +30,7 @@ const DEFAULT_SETTINGS = {
   appsScriptUrl: DEFAULT_NOTIFY_URL,
 };
 const STATUS = { pending: "待確認", confirmed: "已確認", packing: "備貨中", ready: "待自取", shipped: "已出貨", completed: "已完成", cancelled: "已取消" };
-const STOREFRONT_URL = "https://5j1u35k6.github.io/77select/";
+const STOREFRONT_URL = "https://77select.win/";
 const MAX_ADD_ON_PRODUCTS = 8;
 const MAX_SERIES_DESCRIPTION_LENGTH = 600;
 const SERIES_COVERS = [

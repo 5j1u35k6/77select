@@ -9,7 +9,7 @@ import { firebaseConfig } from "../assets/firebase-config.js?v=20261026-audit1";
 
 // 跟後台共用同一個 Firebase app 名稱：在後台登入過，前台編輯就不用再登入一次（同網域共用登入狀態）。
 const APP = "77waxing-shop-admin";
-const ADMIN_URL = "https://5j1u35k6.github.io/77select/admin.html";
+const ADMIN_URL = "https://77select.win/admin.html";
 const MAX_PHOTO = 800000; // 單張照片 data URL 上限（Firestore 單一文件 1 MiB）
 
 const $ = (id) => document.getElementById(id);

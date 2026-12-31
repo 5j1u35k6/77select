@@ -50,13 +50,8 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "'": "&#39;",
 }[char]));
 
-function repoBase() {
-  return location.hostname.endsWith("github.io") ? "/77select" : "";
-}
-
 function pagePath() {
-  const base = repoBase();
-  return base && location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
+  return location.pathname;
 }
 
 function isBookingPage() {
