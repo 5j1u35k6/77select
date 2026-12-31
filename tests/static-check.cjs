@@ -4,7 +4,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const SITE = 'https://5j1u35k6.github.io/77select/';
+const SITE = 'https://77select.win/';
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   if (e.name.startsWith('.') || e.name === 'node_modules') return [];
@@ -42,26 +42,26 @@ function visit(file) {
   for (const r of refs(file, text)) {
     if (!r || /^(#|data:|mailto:|javascript:)/.test(r)) continue;
     const u = new URL(r, base);
-    if (u.host === '5j1u35k6.github.io' && u.pathname.startsWith('/77-waxing-site/')) {
+    if (u.host === '77studio.win') {
       assert.ok(!/\.(js|css|webp|png|svg|jpg)$/.test(u.pathname), `${rel}: loads ${u.href} from the 77waxing site`);
       continue;
     }
     if (!u.href.startsWith(SITE)) continue;
-    let target = path.join(root, decodeURIComponent(u.pathname.slice('/77select/'.length)));
+    let target = path.join(root, decodeURIComponent(u.pathname.slice(1)));
     if (u.pathname.endsWith('/')) target = path.join(target, 'index.html');
     assert.ok(fs.existsSync(target), `${rel}: missing ${path.relative(root, target)}`);
     visit(target);
   }
 }
-for (const page of ['index.html', 'admin.html', 'policies.html']) visit(path.join(root, page));
+for (const page of ['index.html', 'admin.html', 'policies.html', 'line-auth/index.html']) visit(path.join(root, page));
 // 商品圖片以 IMG("name") 組出路徑，另外檢查 catalog 用到的圖都存在。
 const catalog = fs.readFileSync(path.join(root, 'store/catalog.js'), 'utf8');
 for (const m of catalog.matchAll(/IMG\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(root, 'store/img', m[1] + '.webp')), `store/img/${m[1]}.webp`);
-// 只允許這幾種指向 77waxing 的字串：LINE 登入回呼頁（在 LINE Developers 註冊的網址）、它用的 cookie 路徑、搬家前的舊網址轉換、隱私頁的官網連結。
-const allowed = [/LINE_CALLBACK_URL = "https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/line-auth\/"/, /Path=\/77-waxing-site\//, /OLD_SITE = "https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/shop\/"/, /\^\\\/77-waxing-site/, /官方網站：<a href="https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/">/];
+// 只允許這幾種指向 77waxing 或舊網址的字串：換網域前的舊網址轉換、隱私頁的官網連結。
+const allowed = [/OLD_SITES = \[/, /官方網站：<a href="https:\/\/77studio\.win\/">/];
 for (const f of files.filter((x) => /\.(js|css|html)$/.test(x) && !x.includes(`${path.sep}tests${path.sep}`))) {
   fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    if (line.includes('77-waxing-site') && !allowed.some((re) => re.test(line))) assert.fail(`${path.relative(root, f)}:${i + 1} still points at the 77waxing site: ${line.trim().slice(0, 120)}`);
+    if (/77-waxing-site|77studio\.win|5j1u35k6\.github\.io/.test(line) && !allowed.some((re) => re.test(line))) assert.fail(`${path.relative(root, f)}:${i + 1} still points at the 77waxing site: ${line.trim().slice(0, 120)}`);
   });
 }
 // 台灣用語：介面文字不得出現這些詞（不檢查客人輸入的內容）。

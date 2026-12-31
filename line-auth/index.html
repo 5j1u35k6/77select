@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f4ee">
+  <title>77select｜LINE 登入</title>
+  <style>
+    html,body{margin:0;min-height:100%;background:#f8f4ee;color:#292724;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}
+    main{text-align:center;max-width:420px}
+    h1{font-size:20px;margin:0 0 10px}
+    p{margin:0;color:#6d665f;line-height:1.7}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>正在完成 LINE 登入</h1>
+    <p id="status">請稍候，正在驗證會員身分…</p>
+  </main>
+  <script>
+    (()=>{
+      const LINE_AUTH_PROXY_URL='https://77waxing-line-auth-proxy.max19450.workers.dev/';
+      const PENDING_TARGET_KEY='77waxing_member_pending_target';
+      const PENDING_TARGET_LOCAL_KEY='77waxing_member_pending_target_persist';
+      const PENDING_TARGET_COOKIE='77waxing_member_pending_target_cookie';
+      const LINE_STATE_KEY='77waxing_line_oauth_state';
+      const LINE_STATE_LOCAL_KEY='77waxing_line_oauth_state_persist';
+      const LINE_STATE_COOKIE='77waxing_line_oauth_state_cookie';
+      const OAUTH_STORAGE_TTL_MS=15*60*1000;
+      // 兩個網站各有一份相同的回呼頁，只回到自己網域的頁面。
+      const HOME=`${location.origin}/`;
+      const status=document.getElementById('status');
+      const params=new URLSearchParams(location.search);
+      const state=String(params.get('state')||'').trim();
+      const code=String(params.get('code')||'').trim();
+      const error=String(params.get('error')||'').trim();
+
+      function cookieValue(name){
+        const prefix=`${name}=`;
+        const item=String(document.cookie||'').split('; ').find(part=>part.startsWith(prefix));
+        if(!item)return '';
+        try{return decodeURIComponent(item.slice(prefix.length));}catch{return '';}
+      }
+      function readOAuthValue(sessionKey,localKey,cookieName){
+        try{
+          const value=String(sessionStorage.getItem(sessionKey)||'').trim();
+          if(value)return value;
+        }catch{}
+        try{
+          const saved=JSON.parse(localStorage.getItem(localKey)||'null');
+          if(saved&&Date.now()-Number(saved.at||0)<=OAUTH_STORAGE_TTL_MS){
+            const value=String(saved.value||'').trim();
+            if(value)return value;
+          }
+        }catch{}
+        return String(cookieValue(cookieName)||'').trim();
+      }
+      const expectedState=readOAuthValue(LINE_STATE_KEY,LINE_STATE_LOCAL_KEY,LINE_STATE_COOKIE);
+      const target=readOAuthValue(PENDING_TARGET_KEY,PENDING_TARGET_LOCAL_KEY,PENDING_TARGET_COOKIE)||HOME;
+
+      function safeTarget(value){
+        const text=String(value||'');
+        return text.startsWith(HOME)?text:HOME;
+      }
+      function finish(fragment,destination=target){
+        const base=safeTarget(destination).split('#')[0];
+        location.replace(`${base}#${fragment}`);
+      }
+      async function exchange(){
+        const response=await fetch(LINE_AUTH_PROXY_URL,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'line_exchange',state,code}),
+          credentials:'omit',
+          cache:'no-store',
+        });
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result||!result.ok||!result.customToken){
+          const errorCode=String(result&&result.error||`proxy_http_${response.status}`);
+          finish(`77line_error=${encodeURIComponent(errorCode)}&77line_state=${encodeURIComponent(state)}`);
+          return;
+        }
+        // 以本機保存的返回頁為優先，沒有時才用伺服器記住的。
+        const localTarget=safeTarget(target);
+        const destination=localTarget!==HOME||!result.target?localTarget:safeTarget(result.target);
+        finish(`77line_token=${encodeURIComponent(result.customToken)}&77line_state=${encodeURIComponent(state)}`,destination);
+      }
+
+      if(!state||!expectedState||state!==expectedState){
+        status.textContent='LINE 登入驗證未完成，正在返回網站…';
+        finish(`77line_error=state_mismatch&77line_state=${encodeURIComponent(state)}`);
+        return;
+      }
+      if(error){
+        status.textContent='LINE 登入未完成，正在返回網站…';
+        finish(`77line_error=${encodeURIComponent(error)}&77line_state=${encodeURIComponent(state)}`);
+        return;
+      }
+      if(!code){
+        status.textContent='LINE 登入未完成，正在返回網站…';
+        finish(`77line_error=missing_code&77line_state=${encodeURIComponent(state)}`);
+        return;
+      }
+
+      status.textContent='LINE 登入處理中，請稍候…';
+      exchange().catch((exchangeError)=>{
+        console.error('LINE proxy exchange failed',exchangeError);
+        finish(`77line_error=proxy_network_failed&77line_state=${encodeURIComponent(state)}`);
+      });
+    })();
+  </script>
+</body>
+</html>

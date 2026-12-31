@@ -4,12 +4,12 @@
 
 ## 架構
 
-- 77select 是獨立網站：`https://5j1u35k6.github.io/77select/`（本 repo 的 GitHub Pages）。前台 `index.html`、商店後台 `admin.html`、訂購／退換貨與隱私說明 `policies.html`。
+- 77select 是獨立網站：`https://77select.win/`（本 repo 的 GitHub Pages，網域在 `CNAME`；舊的 `5j1u35k6.github.io/77select/` 由 GitHub 自動轉過來）。前台 `index.html`、商店後台 `admin.html`、訂購／退換貨與隱私說明 `policies.html`。
 - 所有程式、樣式、圖片都在本 repo；不得再從 77waxing 網站（`77-waxing-site`）載入任何 JavaScript／CSS／圖片，也不用 `<base href>`。`tests/static-check.cjs` 會擋下。
 - 首頁 `index.html` 由 `tools/select-store/build.py` 產生：版面改 `tools/select-store/page.template.txt`，肌膚小測驗改 `tools/select-store/quiz.html`。
 - `assets/` 是從 77waxing 複製來的會員登入模組（只有 LINE 登入），之後兩邊各自維護。
-- 仍與 77waxing 共用的後端：Firebase 專案 `waxing-86909`（Firestore 規則在 77-waxing-site `firebase/firestore.rules`，`admins` 名單、會員帳號共用）、Apps Script 訂單 LINE 通知、LINE 登入回呼頁 `https://5j1u35k6.github.io/77-waxing-site/line-auth/`（LINE Developers 註冊的網址）與 Cloudflare `line-auth-proxy`。
-- 搬家前存進資料庫的 `https://5j1u35k6.github.io/77-waxing-site/shop/...` 圖片網址：前台讀取時自動轉成本站相對路徑；後台第一次開啟時會一次性改寫資料（`storefront.migrations.siteMove`）。
+- 仍與 77waxing 共用的後端：Firebase 專案 `waxing-86909`（Firestore 規則在 77-waxing-site `firebase/firestore.rules`，`admins` 名單、會員帳號共用）、Apps Script 訂單 LINE 通知、LINE 登入 channel（回呼頁是本站自己的 `line-auth/`，與 77waxing 那份內容相同，兩邊要一起改；網址要在 LINE Developers 與 77-waxing-site `apps-script/LineAuth.gs`、`cloudflare/line-auth-proxy.js` 的允許清單裡）與 Cloudflare `line-auth-proxy`。
+- 換網域前存進資料庫的 `https://5j1u35k6.github.io/77-waxing-site/shop/...` 與 `https://5j1u35k6.github.io/77select/...` 圖片網址：前台讀取時自動轉成本站相對路徑；後台第一次開啟時會一次性改寫資料（`storefront.migrations.domainMove`）。
 
 ## 登入與通知（2026-12-09 起）
 
